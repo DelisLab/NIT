@@ -1,6 +1,6 @@
 # NIT: Network-Information Toolbox
 
-NIT is a toolbox for rapid task decomposition and clustering of physiological time series. It works on any biological signals recorded on several channels: EMG, EEG, MEG, LFP, ECG, kinematics and others.
+NIT is a toolbox for rapid task decomposition and clustering of physiological time series.
 
 It is the software of the paper *A network information toolbox for rapid task decomposition and clustering of physiological timeseries* (manuscript in preparation).
 
