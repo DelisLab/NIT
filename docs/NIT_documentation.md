@@ -86,7 +86,7 @@ Each participant is one time-series file plus, optionally, one task file. Add th
 When the files are loaded, NIT checks every task parameter over all participants together:
 
 - **2 to 10 distinct values: discrete.** The values are recoded to 0, 1, …, N−1 in ascending order (for example 2, 5, 11 become 0, 1, 2), as the discrete CMI estimator needs. The CMI then conditions on the categories.
-- **More than 10 values (or a single value): continuous.** The CMI uses `gccmi_ccc`.
+- **More than 10 values (or a single value): continuous.** The CMI uses `gccmi_ccc` and 'gccmi_ccd'.
 
 The log states the result for each parameter, with the categories and their codes, and the Application page marks discrete parameters in its task list. The PID uses the copula-normalised task, which depends only on the order of the values, so the recoding does not change PID results. Exported preprocessed task files keep the original values.
 
