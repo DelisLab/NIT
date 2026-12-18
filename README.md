@@ -1,6 +1,6 @@
 # NIT: Network-Information Toolbox
 
-NIT is a toolbox for rapid task decomposition and clustering of physiological time series.
+NIT is a standalone, low code toolbox for rapid task decomposition and clustering of physiological time series.
 
 It is the software of the paper *A network information toolbox for rapid task decomposition and clustering of physiological timeseries* (manuscript in preparation).
 
