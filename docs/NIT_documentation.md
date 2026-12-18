@@ -141,18 +141,18 @@ Nodes are channels. Feature *a* of channel *i* is paired with feature *b* of cha
 
 | Combination | Network | Neural PID size |
 | --- | --- | --- |
-| amplitude–amplitude | undirected; symmetric when the features match (pairs i &lt; j) | \[1 1 1\] |
-| phase–phase | undirected; symmetric when the bands match | \[2 2 1\] (2-D phase) |
-| amplitude–phase | undirected; the order of the nodes sets which gives the amplitude and which the phase: A\[i, j\] = amplitude of i with phase of j | \[1 2 1\] |
-| phase–amplitude | undirected; A\[i, j\] = phase of i with amplitude of j | \[2 1 1\] |
+| amplitude–amplitude | undirected, symmetric; pairs i &lt; j | \[1 1 1\] |
+| phase–phase | undirected, symmetric | \[2 2 1\] (2-D phase) |
+| amplitude–phase | undirected, symmetric; pair i &lt; j = amplitude of i with phase of j | \[1 2 1\] |
+| phase–amplitude | undirected, symmetric; pair i &lt; j = phase of i with amplitude of j | \[2 1 1\] |
 
-With split phase, every pair is \[1 1 1\]. Within one band, amplitude–phase and phase–amplitude are the same coupling transposed, so it is computed once.
+With split phase, every pair is \[1 1 1\]. Within one band, amplitude–phase and phase–amplitude hold the two node orders of the same features, so both are kept when both are selected.
 
 - **Include combinations between different frequency bands** (on by default).
 - **Include within-channel interactions:** fills the diagonal A\[i, i\] with two different features of the same channel. It is available only with several bands or amplitude–phase combinations.
 - **Features to include** and **Task parameters** select what enters. One set of networks is built per task parameter; discrete ones are marked “(discrete, N categories)”.
 
-All networks are undirected, amplitude–phase and phase–amplitude included: an edge measures shared, unique or synergistic task information between two channels (or their task-irrelevant coupling), with no direction of influence. When two different features are paired, only the order of the nodes differs: A\[i, j\] pairs feature a of channel i with feature b of channel j, and A\[j, i\] pairs them the other way round, so both entries are kept. When any network pairs different features, all networks are stored with both node orders so they can be factorised together. With envelope data (one amplitude feature per channel) only amplitude–amplitude networks exist, and the combination section is switched off.
+All networks are undirected, amplitude–phase and phase–amplitude included: an edge measures shared, unique or synergistic task information between two channels (or their task-irrelevant coupling), with no direction of influence. Every network is symmetric and is stored as its vectorised lower triangle (one value per channel pair), with the diagonal concatenated at the bottom when within-channel interactions are included; all networks of an analysis share these edges so they can be factorised together, and the components are symmetric too. When two different features are paired, the value of pair i &lt; j couples feature a of channel i with feature b of channel j; the other node order is the network with the features swapped (amplitude–phase and phase–amplitude). With envelope data (one amplitude feature per channel) only amplitude–amplitude networks exist, and the combination section is switched off.
 
 ### Analysis and model ranks
 
