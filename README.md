@@ -11,11 +11,11 @@ NIT takes each participant's multichannel recordings and task parameters and wor
 1. **Data**: load the signals and task parameters and set the trial structure. Task parameters with 2 to 10 distinct values are treated as discrete; any other parameter is treated as continuous.
 2. **Preprocessing**: build the features (envelope, frequency-band amplitude and phase, or the signals as loaded) and align the trials.
 3. **Application**: build undirected channel × channel networks for every participant.
-   - **Partial information decomposition (PID)** splits the task information each pair of channels carries into redundancy, unique information and synergy, using [neural PID estimators](https://github.com/Davidoreilly12/neural-PID).
+   - **Partial information decomposition (PID)** splits the task information each pair of channels carries into redundant, unique and synergistic information, using [neural PID estimators](https://github.com/Davidoreilly12/neural-PID).
    - The **conditional mutual information (CMI)** measures the coupling between the channels that the task does not explain.
    - The networks are sparsified, their ranks are found by community detection, and they are factorised into spatial (and temporal) components shared across participants.
 4. **Results**: view and export the components, each participant's activation coefficients and the networks.
-5. **Clustering**: select the network activations that best explain a clinical measure (PID-based mRMR), cluster participants on them with divisive Leiden clustering, and compare the clinical measure between clusters.
+5. **Clustering**: select the network activations that best explain a clinical measure (PID-based mRMR), cluster participants based on them, and compare clinical scores between clusters.
 
 Everything runs in a desktop app with a point-and-click interface. A Python API is also available.
 
