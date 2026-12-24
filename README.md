@@ -40,9 +40,11 @@ To try the toolbox on synthetic data, choose **File > Load demo cohort** and fol
 
 ### From source
 
-The source code will be added to this repository. With Python 3.14 or another recent version (NumPy 2 or later), the steps will be:
+With Python 3.14 or another recent version (NumPy 2 or later):
 
 ```
+git clone https://github.com/DelisLab/NIT.git
+cd NIT
 pip install -r requirements.txt
 python app.py
 ```

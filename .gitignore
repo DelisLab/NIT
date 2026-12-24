@@ -1,0 +1,10 @@
+.venv-build/
+build/
+dist/
+__pycache__/
+*.pyc
+build.log
+.pytest_cache/
+nit_crash.log*
+selftest.log
+.venv/

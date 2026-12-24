@@ -21,7 +21,7 @@ What each step computes:
 | S (synergy) | task information available only from both together | neural PID |
 | CMI | coupling between two channels that the task does not explain, I(x; y given task) | Gaussian-copula CMI (Ince et al., 2017), for a continuous or a discrete task parameter |
 
-Networks can be **spatial** (samples pooled over time) or **space-by-time** (one network per pair of time points, estimated across trials). Nothing is saved automatically: each page exports its own results, and NIT can be resumed from any exported stage.
+Networks can be **spatial** (samples pooled over time, with one network per participant or one per trial) or **space-by-time** (one network per pair of time points, estimated across trials). Nothing is saved automatically: each page exports its own results, and NIT can be resumed from any exported stage.
 
 ## Installation and launching
 
@@ -45,6 +45,8 @@ python -m venv .venv-build
 The result is `dist\NIT\NIT.exe`.
 
 **Self-test.** `NIT.exe --selftest` runs a headless end-to-end check (neural PID, spatial and band pipelines, link consensus, clustering, GUI construction in both themes, app icon) and writes `selftest.log` beside the exe. The last line reads `SELFTEST PASSED` when all is well.
+
+**Crash log.** The app writes `nit_crash.log` beside the exe (or in `%TEMP%\NIT` if that folder is read-only). It records each start and normal close, errors, and where the app was if its window stopped responding for more than 30 seconds.
 
 **Interface.** The left sidebar lists the five steps; a tick marks a finished step. The log and a progress panel sit at the bottom, with **Cancel** for a running step. Day and Night themes switch at the top right (or View > Theme). **Reset view** on each page restores its panel sizes, scroll position, tabs and plot zoom without touching settings or results. Hovering over any option shows a short description.
 
@@ -132,7 +134,7 @@ The Application step builds one channel × channel network per feature combinati
 
 ### Model
 
-- **Spatial:** each pair of channels is estimated over all samples pooled. Trials may have different lengths.
+- **Spatial:** by default, one network per participant: each pair of channels is estimated over all samples, with the trials pooled. Trials may have different lengths. Tick **One network per trial** to estimate a separate network from each trial's own samples instead (for example one per gait cycle). Dimensionality reduction is then applied across all networks of all trials, recordings, task parameters and feature combinations together, so every trial shares the same modules and has its own activation coefficients (rows recording × trial). Each estimate rests on fewer samples, and there are many more networks to threshold and factorise. Space-by-time networks are estimated across trials, so this option applies to the spatial model only.
 - **Space-by-time:** each pair of channels is estimated across trials, for every pair of time points (t1 ≤ t2), with the task taken at t2. Trials must be time-normalised. This gives spatial networks per time pair and temporal (T × T) networks per channel pair.
 
 ### Network nodes and feature combinations
@@ -170,6 +172,7 @@ All networks are undirected, amplitude–phase and phase–amplitude included: a
 - **Dimensionality reduction** extracts the components and each participant’s activation coefficients, which the Clustering step uses. Ticking it also ticks community detection.
 - With both off, the networks are only estimated and sparsified, to be viewed or exported. Without community detection, every extracted model needs a manual rank.
 - **Use the computed networks (run only these steps)** reruns community detection and dimensionality reduction on networks already computed or reloaded, without the data.
+- **Cancelling:** once the networks are computed, cancelling (or an error in) community detection or dimensionality reduction keeps them. Export them from Results, or rerun only the remaining steps with *Use the computed networks*.
 - **Preview networks** shows the networks the current settings would build and the number of PID and CMI evaluations.
 
 ### Order of operations
@@ -212,9 +215,9 @@ The Clustering step groups participants based on a subset of selected network ac
 
 ### Inputs
 
-- **Features:** the activation coefficients from the Application step (default), or a **feature file** of participants × features.
+- **Features:** the activation coefficients from the Application step (default), shaped by **Rows**: tick the dimensions that run along the rows (participant, trial, task, band of channel i, band of channel j, combination, module); the others are flattened into the columns, named by their labels joined with `|`. Columns of different models sit side by side, and cells never estimated are left out. With several rows per participant, each participant's clinical value is repeated on its rows (matched by ID, or one value per participant in order). Or a **feature file** of participants × features.
 - **Clinical measure (required):** a table with one row per participant (.csv, .tsv, .txt, Excel .xlsx/.xlsm, .mat, .npy, .npz). Pick the **Sheet** (Excel) and **Variable**. It must differ from the task parameters. Old .xls workbooks must be saved as .xlsx or .csv first.
-- **Match rows to participants by ID column:** finds each participant’s row by a code in the chosen column, in any order; NIT proposes the best-matching column. A code matches a participant whose name is or contains it (`P01-240109-T2_L` matches `rec_P01-240109-T2_L`; `7` matches `S7`). Unticked, rows are taken in participant order.
+- **Match rows to participants by ID column:** finds each participant’s row by a code in the chosen column, in any order; NIT proposes the best-matching column. A code matches a participant whose name is or contains it (`P01-T2_L` matches `rec_P01-T2_L`; `7` matches `S7`). Unticked, rows are taken in participant order.
 - **Several rows per participant:** the mean, the median, or only if all rows agree.
 - **Clinical measure is discrete:** a categorical measure must have exactly 2 categories. Code a measure with more categories as separate 0/1 variables and analyse them one at a time.
 
@@ -278,7 +281,8 @@ Nothing is saved automatically; each export asks for a folder.
 | `nit_preprocessed.json` | Preprocessing export | columns, trial lengths, settings, nodes, task names and the categories of discrete task parameters |
 | `nit_preprocessed.npz` | Preprocessing export | the features and task parameters for reloading (discrete ones as codes 0 … N−1) |
 | `nif_pid.mat` / `nif_pid.npz` | Results export | inputs, factors, component networks, VAF and rank per model; activation features; each participant’s joint MI and thresholded networks |
-| CSV tables | Results export | per model: components (W, or temporal Wi and spatial Wb) and activations (H); activation\_features (participants × features) |
+| CSV tables | Results export | per model: components (W, or temporal Wi and spatial Wb) and activations (H: one row per participant, task parameter and network, one column per component); activation\_features (participants × features; with one network per trial, a row per recording and trial) |
+| `nif_components.mat` / `.npz` | Results export | W and H of every model as tensors. Spatial: `<Q>_W` \[channel × channel × module\], symmetric with within-channel interactions on the diagonal (UYZ adds a last axis UY/UZ); `<Q>_H` \[participant × task × band of channel i × band of channel j × combination × module\]. Space-by-time: `<Q>_Wb` \[channel × channel × spatial module\], `<Q>_Wi` \[time × time × temporal module\], `<Q>_H` \[participant × task × bands × combination × temporal module × spatial module\]. With one network per trial, `<Q>_H` has a trial axis after the participant axis. Band and combination axes appear only when there is more than one; cells not estimated, and trials a recording does not have, are NaN. Axis names and labels are in the files and in `nif_components_metadata.json` |
 | `nif_networks.mat` / `.npz` | Results export | the networks before dimensionality reduction, arrays `<Q>_<view>[_unsparsified][_normalised]` |
 | `nif_networks_edges.csv` | Results export | one row per non-zero edge, with its stage and scale |
 | `nif_networks_metadata.json` | Results export | axis order and labels of the network arrays |
@@ -328,10 +332,21 @@ Call `classify_tasks` on all participants together before preprocessing, as the 
 | Object | Main fields (defaults) |
 | --- | --- |
 | `PreprocessConfig` | `fs` (1000), `mode` (envelope, bands or none), `rectify`, `envelope_amplitude` (rectified or hilbert), `lp_cutoff` (20), `filter_order` (4), `bands`, `band_amplitude` (hilbert or rectified), `band_filter` (bandpass or hp\_lp), `phase_2d` (True), `downsample_fs`, `peak_normalise`, `time_normalise`, `bin_step` |
-| `PIDConfig` | `domain` (spatial or spacetime), `pair_types` (amp-amp), `cross_band` (True), `within_channel` (False), `features`, `task_columns`, `models`, `community_detection` (True), `factorise` (True), `rank_override`, `seed` (42), `st_spatial_consensus` (link or louvain), `snm3f_reps`, `matlab_compat` (False) |
+| `PIDConfig` | `domain` (spatial or spacetime), `per_trial` (False; spatial only), `pair_types` (amp-amp), `cross_band` (True), `within_channel` (False), `features`, `task_columns`, `models`, `community_detection` (True), `factorise` (True), `rank_override`, `seed` (42), `st_spatial_consensus` (link or louvain), `snm3f_reps`, `matlab_compat` (False) |
 | `NICFConfig` | `p_value` (0.95), `n_null` (100), `n_eff` (participants), `discrete` (False), `standardise` (False), `recursive` (True), `max_depth` (8), `min_size` (3), `seed` (42) |
 
 `run_pipeline` returns a `PipelineResult` with one `ModelResult` per quantity in `res.models` (rank, components, activations, VAF, consensus co-membership). `run_components` reruns community detection and factorisation on an existing result. `nif_toolbox.reload` reads any exported stage back.
+
+With `PIDConfig(per_trial=True)`, `res.participants` holds one entry per trial (`recording|trial1`, …), and `res.recordings` and `res.trial_of` map them back. To choose the row dimensions of the feature matrix, as **Rows** does on the Clustering page:
+
+```python
+from nif_toolbox.nicf.shape import available_axes, shape_features
+
+print(available_axes(res))     # e.g. ['participant', 'trial', 'task', 'module']
+F, feature_names, row_names, row_participants = shape_features(res, ["participant", "trial"])
+```
+
+The clinical measure then needs one value per row of `F`; `row_participants` gives the participant of each row.
 
 ## Notes, limitations and troubleshooting
 
@@ -349,12 +364,13 @@ Call `classify_tasks` on all participants together before preprocessing, as the 
 | Message or symptom | Cause | What to do |
 | --- | --- | --- |
 | “Space-time analysis needs equal-length trials” | trials differ in length | tick *Time-normalise trials* on the Preprocessing page |
+| “Trial … has … samples; one network per trial needs at least 50 samples” | a trial is too short to be estimated on its own | untick *One network per trial*, or use longer trials |
 | “… has N categories here; K of them have fewer than M samples” | a discrete task category is too small for the CMI within it | use more trials, fewer variables per node, or leave that task parameter out |
 | “Participants differ in which task parameters are discrete” | participants were classified separately (scripts) | call `classify_tasks` on all participants together |
 | “This discrete clinical measure has k categories; it must have exactly 2” | multi-category clinical measure | code it as separate 0/1 variables |
 | participants named as having no row or a missing value | clinical table does not match the participant list | tick *Match rows to participants by ID column*, or fix the table |
 | the null quantile is refused | too few permutations for the quantile | raise *Permutations for the null* so that 1/(N+1) &lt; 1 − quantile |
-| a long run must stop | — | **Cancel** stops the running step; nothing already exported is affected |
+| a long run must stop | — | **Cancel** stops the running step; nothing already exported is affected, and networks that are already computed are kept |
 
 ## References
 
