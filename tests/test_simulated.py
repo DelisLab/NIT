@@ -1010,3 +1010,14 @@ def test_one_network_per_trial_and_feature_shaping(tmp_path):
     assert back.trial_of == res.trial_of and back.config.per_trial
     with pytest.raises(ValueError):
         run_pipeline(fsets, ["A", "B", "C", "D"], dataclasses.replace(cfg, domain="spacetime"), log=lambda *a: None)
+
+
+def test_clustering_too_large_for_memory_is_refused(monkeypatch):
+    """The kernel layers are rows x rows per feature pair: refused with a message when they cannot fit."""
+    from nit_toolbox.nicf import kernels
+    F = np.random.default_rng(0).normal(size=(20, 3))
+    layers, pairs = kernels.kernel_layers(F, [0, 2])
+    assert layers.shape == (20, 20, 3) and pairs == [(0, 2), (0, 0), (2, 2)]
+    monkeypatch.setattr(kernels, "free_memory", lambda: 1000)
+    with pytest.raises(ValueError, match="memory"):
+        kernels.kernel_layers(F, [0, 2])

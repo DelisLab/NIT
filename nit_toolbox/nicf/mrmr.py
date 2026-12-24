@@ -124,52 +124,64 @@ def mrmr_sfbs_pid(F, y, p_value=0.95, discrete=False, log=None, n_eff=None, n_nu
 
     est = get_estimator()
     alpha = 1.0 - p_value
-    pid = {}
-    rows = []
     n_test = n if n_eff is None else n_eff
+    block = max(2, int(2e7 // n))           # pairs per block: bounds the memory of the correlations
 
-    def compute(pairs):
-        """Neural PID (with its null) for the given pairs not computed yet. Only pairs the
-        selection actually scores are computed: (candidate, selected) during the forward
+    def correlations(a, s):
+        """r(x, s), r(x, target) and r(s, target) for the features x in ``a``."""
+        out = np.empty((3, len(a)))
+        for k in range(0, len(a), block):
+            q = a[k:k + block]
+            Xq, Xs = Fc[:, q], Fc[:, np.full(len(q), s)]
+            T = np.repeat(yc[:, None], len(q), axis=1)
+            out[0, k:k + block] = correlations_from_columns(Xq, Xs)
+            out[1, k:k + block] = correlations_from_columns(Xq, T)
+            out[2, k:k + block] = correlations_from_columns(Xs, T)
+        return out
+
+    def compute(a, s):
+        """Significant atoms [len(a), 4] (neural PID with its null) of the pairs (x, s), x in ``a``.
+        Only pairs the selection scores are computed: (candidate, selected) during the forward
         pass, which also covers every pair within the selected set for the backward pass."""
         check()
-        pairs = [q for q in pairs if q not in pid]
-        if not pairs:
-            return
-        a = np.array([q[0] for q in pairs])
-        b = np.array([q[1] for q in pairs])
         # Pearson correlations: copnormed features; binary target as its 0/1
         # indicator, continuous target copnormed (neural PID v2 preprocessing)
-        T = np.repeat(yc[:, None], len(pairs), axis=1)
-        r12 = correlations_from_columns(Fc[:, a], Fc[:, b])
-        r1t = correlations_from_columns(Fc[:, a], T)
-        r2t = correlations_from_columns(Fc[:, b], T)
+        r12, r1t, r2t = correlations(a, s)
         atoms = est.predict_from_correlations(r12, r1t, r2t, warn=False)["atoms"]
         keep = stable_significance(_estimator(1, 1), r12, r1t, r2t, atoms, n_test, alpha, n_null)
-        sig = np.where(keep, atoms, 0.0)
-        for q, (f1, f2) in enumerate(pairs):
-            s = sig[q]
-            pid[(f1, f2)] = s
-            pid[(f2, f1)] = np.array([s[0], s[2], s[1], s[3]])
-            rows.append([f1, f2, *s])
+        return np.where(keep, atoms, 0.0)
+
+    first = int(order[0])
+    Si = [first]
+    Xi = np.array([f for f in range(nf) if f != first], dtype=np.int64)     # candidates
+    total = np.zeros(nf)                    # score of every candidate summed over the selected set
+    rounds = []                             # (selected feature, candidates, atoms): one array per round
+    while len(Xi):
+        sig = compute(Xi, Si[-1])
+        rounds.append((Si[-1], Xi, sig))
+        total[Xi] += (sig[:, 1] + sig[:, 3]) - sig[:, 0]
+        best = int(np.argmax(total[Xi]))
+        if total[Xi[best]] > 0:
+            Si.append(int(Xi[best]))
+            Xi = np.delete(Xi, best)
+            if len(Si) % 50 == 0:
+                say(f"Feature selection: {len(Si)} features selected so far")
+        else:
+            break
+    forward = list(Si)
+
+    pid = {}                                # atoms of the pairs within the selected set, both orders
+    rank = {f: k for k, f in enumerate(forward)}
+    for s, a, sig in rounds:
+        for k in np.flatnonzero(np.isin(a, forward)):
+            x, v = int(a[k]), sig[k]
+            if rank[x] > rank[s]:
+                pid[(x, s)] = v
+                pid[(s, x)] = np.array([v[0], v[2], v[1], v[3]])
 
     def score(x, s):
         R, Ux, _, S = pid[(x, s)]
         return (Ux + S) - R
-
-    first = int(order[0])
-    Si = [first]
-    Xi = [f for f in range(nf) if f != first]
-    while Xi:
-        compute([(x, Si[-1]) for x in Xi])
-        tot = [(sum(score(x, s) for s in Si), x) for x in Xi]
-        best_score, best = max(tot, key=lambda v: v[0])
-        if best_score > 0:
-            Si.append(best)
-            Xi.remove(best)
-        else:
-            break
-    forward = list(Si)
 
     Sf = list(Si)
     while len(Sf) > 1:
@@ -194,5 +206,11 @@ def mrmr_sfbs_pid(F, y, p_value=0.95, discrete=False, log=None, n_eff=None, n_nu
         if not removed:
             break
     say(f"Selected features: {Sf}")
-    return MRMRResult(Sf, rel, forward, np.array(rows) if rows else None, "pid")
+    rows = np.empty((sum(len(a) for _, a, _ in rounds), 6))
+    k = 0
+    for i, (f2, a, sig) in enumerate(rounds):
+        rows[k:k + len(a), 0], rows[k:k + len(a), 1], rows[k:k + len(a), 2:] = a, f2, sig
+        rounds[i] = (f2, a[:0], sig[:0])          # free each round once copied
+        k += len(a)
+    return MRMRResult(Sf, rel, forward, rows if len(rows) else None, "pid")
 
