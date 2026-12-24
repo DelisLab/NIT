@@ -23,9 +23,9 @@ Everything runs in a desktop app with a point-and-click interface. A Python API 
 
 ### Windows app (no Python needed)
 
-The app is a self-contained Windows program, so Python does not need to be installed. The download will be published on this repository's **Releases** page.
+The app is a self-contained Windows program, so Python does not need to be installed. Download it from the [NIT v1.0.0 release page](https://github.com/DelisLab/NIT/releases/tag/v1.0.0).
 
-1. Download the NIT zip from the Releases page.
+1. Download `NIT-v1.0.0-windows.zip` from the [NIT v1.0.0 release page](https://github.com/DelisLab/NIT/releases/tag/v1.0.0).
 2. Unzip it to any folder, for example `C:\NIT`. Keep the whole `NIT` folder together (about 300 MB): `NIT.exe` loads its libraries from the `_internal` folder beside it.
 3. Double-click `NIT.exe`. If Windows SmartScreen warns about an unrecognised app, click **More info**, then **Run anyway**.
 4. Optional: check the installation by running the self-test from a terminal in the `NIT` folder:
