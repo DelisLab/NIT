@@ -19,10 +19,10 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from nif_toolbox.io.loaders import Participant, TrialSpec, load_array, load_clinical, split_trials  # noqa: E402
-from nif_toolbox.pipelines.common import PIDConfig  # noqa: E402
-from nif_toolbox.pipelines.run import run_pipeline  # noqa: E402
-from nif_toolbox.preprocessing.signals import Band, PreprocessConfig, preprocess  # noqa: E402
+from nit_toolbox.io.loaders import Participant, TrialSpec, load_array, load_clinical, split_trials  # noqa: E402
+from nit_toolbox.pipelines.common import PIDConfig  # noqa: E402
+from nit_toolbox.pipelines.run import run_pipeline  # noqa: E402
+from nit_toolbox.preprocessing.signals import Band, PreprocessConfig, preprocess  # noqa: E402
 
 R_, UY_, UZ_, S_ = range(4)          # atom order in every raw/threshold array
 
@@ -297,7 +297,7 @@ def test_spacetime_finds_the_planted_time_window():
     fs = preprocess(emg, task, ["a", "b", "c"], ["y"], PreprocessConfig(fs=FS, mode="none"))
     res = run_pipeline([fs, fs], ["P1", "P2"], PIDConfig(domain="spacetime", models=("R",), seed=0,
                                                          rank_override={"R": (2, 2)}))
-    from nif_toolbox.pipelines.spacetime_pid import time_pairs
+    from nit_toolbox.pipelines.spacetime_pid import time_pairs
     tp = time_pairs(Tn)
     thr = res.thr[0][0, 0]                                   # [time pairs, edges, atoms]
     early = (tp[:, 0] == tp[:, 1]) & (tp[:, 1] < Tn // 2)    # same-time pairs inside the window
@@ -364,7 +364,7 @@ def test_cmi_discrete_task_uses_gccmi_ccd():
     discrete variable (gccmi_ccd) removes the coupling that only the category means create;
     the pipeline values equal gcmi.gccmi_ccd on the raw data."""
     import warnings
-    from nif_toolbox.info import gcmi
+    from nit_toolbox.info import gcmi
     rng = np.random.default_rng(5)
     emg, task = [], []
     for k in range(30):
@@ -379,7 +379,7 @@ def test_cmi_discrete_task_uses_gccmi_ccd():
         emg.append(X)
         task.append(np.full((n, 1), [2.0, 5.0, 11.0][g]))
     from types import SimpleNamespace
-    from nif_toolbox.io.loaders import classify_tasks
+    from nit_toolbox.io.loaders import classify_tasks
     part = SimpleNamespace(task_trials=[t.copy() for t in task])
     cats = classify_tasks([part])                                 # 3 values: discrete, recoded 0, 1, 2
     assert cats == [[2.0, 5.0, 11.0]]
@@ -425,7 +425,7 @@ def test_cmi_spacetime_finds_the_planted_window():
     fs = preprocess(emg, task, ["a", "b", "c"], ["y"], PreprocessConfig(fs=FS, mode="none"))
     res = run_pipeline([fs, fs], ["P1", "P2"], PIDConfig(domain="spacetime", models=("CMI",), seed=0,
                                                          rank_override={"CMI": (2, 2)}))
-    from nif_toolbox.pipelines.spacetime_pid import time_pairs
+    from nit_toolbox.pipelines.spacetime_pid import time_pairs
     tp = time_pairs(Tn)
     thr = res.thr[0][0, 0]                                     # [time pairs, edges, quantities]
     early = (tp[:, 0] == tp[:, 1]) & (tp[:, 1] < Tn // 2)
@@ -448,7 +448,7 @@ def _purity(labels, truth):
 def test_nicf_recovers_planted_groups_and_selects_the_informative_features():
     """Features 1 and 5 separate two groups that differ in the clinical measure; the other six are noise.
     Leiden chooses the number of clusters itself, so the check is that every cluster is (almost) pure."""
-    from nif_toolbox.nicf.run import NICFConfig, run_nicf
+    from nit_toolbox.nicf.run import NICFConfig, run_nicf
     rng = np.random.default_rng(6)
     n = 24
     groups = np.repeat([0, 1], n // 2)
@@ -467,7 +467,7 @@ def test_nicf_recovers_planted_groups_and_selects_the_informative_features():
 def test_nicf_recursive_split_finds_nested_groups():
     """Three groups: A vs (B1 + B2) differ in f0, B1 vs B2 only in f1. Every cluster, at the first level and
     after recursive division, must lie inside one planted group, and the clinical measure must differ."""
-    from nif_toolbox.nicf.run import NICFConfig, run_nicf
+    from nit_toolbox.nicf.run import NICFConfig, run_nicf
     rng = np.random.default_rng(7)
     g = np.repeat([0, 1, 2], 10)
     F = rng.normal(0, 0.3, size=(30, 5))
@@ -498,7 +498,7 @@ def test_nicf_recursive_split_finds_nested_groups():
 def test_cluster_comparison_matches_scipy():
     """Two clusters: Mann-Whitney U only. More than two: Kruskal-Wallis only."""
     from scipy.stats import kruskal, mannwhitneyu
-    from nif_toolbox.nicf.stats import compare_clusters
+    from nit_toolbox.nicf.stats import compare_clusters
     rng = np.random.default_rng(8)
     labels = np.repeat([0, 1, 2], [6, 7, 8])
     y = rng.normal(size=21) + labels
@@ -523,28 +523,28 @@ def test_cluster_comparison_matches_scipy():
 def test_exports_contain_the_results(tmp_path, planted_spatial):
     import pandas as pd
     from scipy.io import loadmat
-    from nif_toolbox import settings as S
-    from nif_toolbox.export import export_nicf, export_pipeline
-    from nif_toolbox.nicf.run import NICFConfig, run_nicf
+    from nit_toolbox import settings as S
+    from nit_toolbox.export import export_nicf, export_pipeline
+    from nit_toolbox.nicf.run import NICFConfig, run_nicf
     res = planted_spatial
     st = S.build(functional_networks=S.pid_section(res.config, ["T"]))
     export_pipeline(res, tmp_path, st)
-    z = np.load(tmp_path / "nif_pid.npz")
-    m = loadmat(tmp_path / "nif_pid.mat")
+    z = np.load(tmp_path / "nit_pid.npz")
+    m = loadmat(tmp_path / "nit_pid.mat")
     np.testing.assert_allclose(z["R_W"], res.models["R"].W)
     H = res.models["R"].H
     np.testing.assert_allclose(m["R_H"], H.T)                      # layers x components
     np.testing.assert_allclose(z["R_H"], H.T)
-    h = pd.read_csv(tmp_path / "nif_pid_R_H.csv")
+    h = pd.read_csv(tmp_path / "nit_pid_R_H.csv")
     assert list(h.columns) == ["participant", "task", "network"] + [f"C{k + 1}" for k in range(H.shape[0])]
     assert len(h) == len(res.layers) and h["participant"].iloc[0] == res.participants[res.layers[0][0]]
     np.testing.assert_allclose(h.iloc[:, 3:].to_numpy(), H.T)
-    from nif_toolbox.reload import load_pipeline
+    from nit_toolbox.reload import load_pipeline
     np.testing.assert_allclose(load_pipeline(tmp_path)[0].models["R"].H, H)  # read back as components x layers
     # W and H as tensors: W [channel, channel, module], H [participant, task, module] (one network)
-    c = np.load(tmp_path / "nif_components.npz")
-    cm = loadmat(tmp_path / "nif_components.mat")
-    cmeta = json.loads((tmp_path / "nif_components_metadata.json").read_text(encoding="utf-8"))
+    c = np.load(tmp_path / "nit_components.npz")
+    cm = loadmat(tmp_path / "nit_components.mat")
+    cmeta = json.loads((tmp_path / "nit_components_metadata.json").read_text(encoding="utf-8"))
     K, n = H.shape[0], len(res.node_labels)
     assert c["R_W"].shape == (n, n, K) and np.allclose(c["R_W"], c["R_W"].transpose(1, 0, 2))
     np.testing.assert_allclose(c["R_W"][..., 0], res.layout.to_square(res.models["R"].W[:, 0]))
@@ -555,10 +555,10 @@ def test_exports_contain_the_results(tmp_path, planted_spatial):
     assert [a["name"] for a in cmeta["arrays"]["R_H"]["axes"]] == ["participant", "task", "module"]
     assert list(c["R_H_labels_1"]) == res.participants
     F, names = res.activation_features()
-    np.testing.assert_allclose(pd.read_csv(tmp_path / "nif_pid_activation_features.csv", index_col=0).to_numpy(), F)
-    meta = json.loads((tmp_path / "nif_pid_metadata.json").read_text(encoding="utf-8"))
+    np.testing.assert_allclose(pd.read_csv(tmp_path / "nit_pid_activation_features.csv", index_col=0).to_numpy(), F)
+    meta = json.loads((tmp_path / "nit_pid_metadata.json").read_text(encoding="utf-8"))
     assert meta["participants"] == ["P1", "P2", "P3"] and meta["node_labels"] == [f"ch{i}" for i in range(5)]
-    assert S.pid_config(S.read(tmp_path / "nif_pid_settings.json")["functional_networks"]) == res.config
+    assert S.pid_config(S.read(tmp_path / "nit_pid_settings.json")["functional_networks"]) == res.config
 
     rng = np.random.default_rng(9)
     Fn = rng.normal(size=(12, 4))
@@ -573,12 +573,15 @@ def test_exports_contain_the_results(tmp_path, planted_spatial):
     assert S.read(tmp_path / "nicf_settings.json")["nicf"]["recursive"] is False
 
 
-def test_settings_from_before_the_rename_still_load(tmp_path):
-    from nif_toolbox import settings as S
+def test_settings_of_another_format_are_refused(tmp_path):
+    from nit_toolbox import settings as S
     d = S.build(nicf=S.nicf_section(S.nicf_config({"gamma": 3.0})))
-    d["format"] = "nif_toolbox_settings"
-    S.write(tmp_path / "old.json", d)
-    assert S.nicf_config(S.read(tmp_path / "old.json")["nicf"]).gamma == 3.0
+    S.write(tmp_path / "ok.json", d)
+    assert S.nicf_config(S.read(tmp_path / "ok.json")["nicf"]).gamma == 3.0
+    d["format"] = "another_settings"
+    S.write(tmp_path / "other.json", d)
+    with pytest.raises(ValueError):
+        S.read(tmp_path / "other.json")
 
 
 # =====================================================================================
@@ -587,8 +590,8 @@ def test_settings_from_before_the_rename_still_load(tmp_path):
 def test_end_to_end_from_files(tmp_path):
     """Demo cohort written to CSV -> load -> envelope -> spatial PID -> NICF: the two planted groups
     (which differ in which muscles encode the task) are recovered from the activation coefficients."""
-    from nif_toolbox.nicf.run import NICFConfig, run_nicf
-    from nif_toolbox.synthetic import write_demo_files
+    from nit_toolbox.nicf.run import NICFConfig, run_nicf
+    from nit_toolbox.synthetic import write_demo_files
     paths, clin_path, trial_len, groups = write_demo_files(tmp_path, n_participants=10, n_muscles=4,
                                                            n_trials=15, n_samples=300, seed=11)
     parts = [Participant(ep.stem, str(ep), str(tp), trial_spec=TrialSpec("trial_length", trial_len)).load()
@@ -616,13 +619,13 @@ def test_gui_walkthrough(tmp_path):
 
 
 def test_sparsified_networks_are_exported(tmp_path):
-    """nif_networks.* hold the networks after thresholding and before factorisation, for PID and CMI."""
+    """nit_networks.* hold the networks after thresholding and before factorisation, for PID and CMI."""
     import pandas as pd
     from scipy.io import loadmat
-    from nif_toolbox.export import export_pipeline
+    from nit_toolbox.export import export_pipeline
     res = run_pipeline(_planted_cmi_cohort(), ["P1", "P2", "P3"], PIDConfig(seed=0, models=("R", "S", "UYZ", "CMI")))
     export_pipeline(res, tmp_path)
-    z = np.load(tmp_path / "nif_networks.npz")
+    z = np.load(tmp_path / "nit_networks.npz")
     L = res.layout
     for q, a in (("R", 0), ("UY", 1), ("UZ", 2), ("S", 3), ("CMI", 4)):
         A = z[f"{q}_networks"]
@@ -631,18 +634,18 @@ def test_sparsified_networks_are_exported(tmp_path):
             np.testing.assert_allclose(A[p, 0, 0], L.to_square(np.clip(res.thr[p][0, 0, :, a], 0, None)))
     assert "CMI_networks_normalised" not in z.files and "R_networks_normalised" in z.files
     assert z["CMI_networks"][0, 0, 0, 0, 1] > 0.5 and z["R_networks"][0, 0, 0, 2, 3] > 0.5
-    np.testing.assert_allclose(loadmat(tmp_path / "nif_networks.mat")["CMI_networks"], z["CMI_networks"])
-    e = pd.read_csv(tmp_path / "nif_networks_edges.csv")
+    np.testing.assert_allclose(loadmat(tmp_path / "nit_networks.mat")["CMI_networks"], z["CMI_networks"])
+    e = pd.read_csv(tmp_path / "nit_networks_edges.csv")
     cmi = e[(e.quantity == "CMI") & (e.participant == "P1")]
     assert set(cmi.edge) >= {"ch0-ch1"} and (e.bits > 0).all()
-    meta = json.loads((tmp_path / "nif_networks_metadata.json").read_text(encoding="utf-8"))
+    meta = json.loads((tmp_path / "nit_networks_metadata.json").read_text(encoding="utf-8"))
     assert meta["quantities"] == ["R", "UY", "UZ", "S", "CMI"]
 
 
 def test_sparsified_spacetime_networks_are_exported(tmp_path):
     import pandas as pd
-    from nif_toolbox.export import export_networks
-    from nif_toolbox.pipelines.spacetime_pid import time_pairs
+    from nit_toolbox.export import export_networks
+    from nit_toolbox.pipelines.spacetime_pid import time_pairs
     rng = np.random.default_rng(3)
     emg = [rng.normal(size=(6, 3)) for _ in range(60)]
     for X in emg:
@@ -652,7 +655,7 @@ def test_sparsified_spacetime_networks_are_exported(tmp_path):
     res = run_pipeline([fs, fs], ["P1", "P2"], PIDConfig(domain="spacetime", models=("CMI",), seed=0,
                                                          rank_override={"CMI": (1, 1)}))
     export_networks(res, tmp_path)
-    z = np.load(tmp_path / "nif_networks.npz")
+    z = np.load(tmp_path / "nit_networks.npz")
     tp = time_pairs(6)
     Sp, Tm = z["CMI_spatial_networks"], z["CMI_temporal_networks"]
     assert Sp.shape == (2, 1, 1, len(tp), 3, 3) and Tm.shape == (2, 1, 1, 3, 6, 6)
@@ -660,15 +663,15 @@ def test_sparsified_spacetime_networks_are_exported(tmp_path):
     k = int(np.flatnonzero((tp[:, 0] == 2) & (tp[:, 1] == 2))[0])
     assert Sp[0, 0, 0, k, 0, 1] == pytest.approx(st[k, 0]) and Tm[0, 0, 0, 0, 2, 2] == pytest.approx(st[k, 0])
     assert st[k, 0] > 0.5 and not any(f.startswith("R_") for f in z.files)
-    e = pd.read_csv(tmp_path / "nif_networks_edges.csv")
+    e = pd.read_csv(tmp_path / "nit_networks_edges.csv")
     assert {"t1", "t2"} <= set(e.columns) and set(e.quantity) == {"CMI"}
 
 
 def test_spacetime_spatial_rank_uses_link_consensus_by_default():
     """Space-time: spatial rank N from link-community consensus (default) or Louvain; temporal P from Louvain."""
-    from nif_toolbox.networks.link_communities import link_consensus
-    from nif_toolbox.networks.louvain import louvain_consensus
-    from nif_toolbox.pipelines.spacetime_pid import time_pairs
+    from nit_toolbox.networks.link_communities import link_consensus
+    from nit_toolbox.networks.louvain import louvain_consensus
+    from nit_toolbox.pipelines.spacetime_pid import time_pairs
     rng = np.random.default_rng(5)
     emg = [rng.normal(size=(6, 4)) for _ in range(60)]
     for X in emg:
@@ -702,7 +705,7 @@ def test_spacetime_spatial_rank_uses_link_consensus_by_default():
 
 def test_community_detection_and_factorisation_switches(tmp_path):
     """Networks only; community detection only; factorisation with manual ranks only; both."""
-    from nif_toolbox.export import export_pipeline
+    from nit_toolbox.export import export_pipeline
     fsets = _planted_cmi_cohort()
     names = ["P1", "P2", "P3"]
     both = run_pipeline(fsets, names, PIDConfig(seed=0, models=("R", "CMI")))
@@ -726,14 +729,14 @@ def test_community_detection_and_factorisation_switches(tmp_path):
         run_pipeline(fsets, names, PIDConfig(seed=0, models=("R",), community_detection=False))
     for i, r in enumerate((none, cd)):               # exports work without components
         export_pipeline(r, tmp_path / str(i))
-        assert (tmp_path / str(i) / "nif_networks.npz").exists()
+        assert (tmp_path / str(i) / "nit_networks.npz").exists()
 
 
 def test_network_export_options(tmp_path):
     """Sparsified and/or not, unnormalised and/or normalised; community detection uses sparsified bits."""
     import pandas as pd
-    from nif_toolbox.export import export_networks
-    from nif_toolbox.networks.link_communities import link_consensus
+    from nit_toolbox.export import export_networks
+    from nit_toolbox.networks.link_communities import link_consensus
     res = run_pipeline(_planted_cmi_cohort(), ["P1", "P2", "P3"], PIDConfig(seed=0, models=("R", "CMI")))
     L = res.layout
     # community detection input = sparsified, unnormalised values
@@ -742,7 +745,7 @@ def test_network_export_options(tmp_path):
     np.testing.assert_array_equal(Vs, res.models["R"].consensus_matrix)
     out = export_networks(res, tmp_path / "all", sparsified=True, unsparsified=True, unnormalised=True,
                           normalised=True)
-    z = np.load(out / "nif_networks.npz")
+    z = np.load(out / "nit_networks.npz")
     assert {"R_networks", "R_networks_normalised", "R_networks_unsparsified", "R_networks_unsparsified_normalised",
             "CMI_networks", "CMI_networks_unsparsified"} <= set(z.files)
     assert "CMI_networks_normalised" not in z.files
@@ -752,13 +755,13 @@ def test_network_export_options(tmp_path):
         rn = np.nan_to_num(res.raw[0][0, 0, :, 0] / res.jmi[0][0, 0], posinf=0, neginf=0)
     np.testing.assert_allclose(z["R_networks_unsparsified_normalised"][0, 0, 0], L.to_square(rn))
     assert (z["R_networks_unsparsified"] != 0).sum() >= (z["R_networks"] != 0).sum()
-    e = pd.read_csv(out / "nif_networks_edges.csv")
+    e = pd.read_csv(out / "nit_networks_edges.csv")
     assert set(e.stage) == {"sparsified", "unsparsified"} and {"bits", "normalised"} <= set(e.columns)
     out = export_networks(res, tmp_path / "norm", sparsified=False, unsparsified=True, unnormalised=False,
                           normalised=True)
-    z = np.load(out / "nif_networks.npz")
+    z = np.load(out / "nit_networks.npz")
     assert set(z.files) == {f"{q}_networks_unsparsified_normalised" for q in ("R", "UY", "UZ", "S")}
-    assert "bits" not in pd.read_csv(out / "nif_networks_edges.csv").columns
+    assert "bits" not in pd.read_csv(out / "nit_networks_edges.csv").columns
     with pytest.raises(ValueError):
         export_networks(res, tmp_path / "x", sparsified=False, unsparsified=False)
 
@@ -787,9 +790,9 @@ def test_exported_results_reload_unchanged(tmp_path, planted_spatial):
     """Spatial results and a recursive NICF: everything the pages show comes back exactly, names that
     become equal in the file included, and older exports without the unsparsified estimates too."""
     from copy import copy
-    from nif_toolbox import reload, settings as S
-    from nif_toolbox.export import export_networks, export_nicf, export_pipeline
-    from nif_toolbox.nicf.run import NICFConfig, run_nicf
+    from nit_toolbox import reload, settings as S
+    from nit_toolbox.export import export_networks, export_nicf, export_pipeline
+    from nit_toolbox.nicf.run import NICFConfig, run_nicf
 
     res = copy(planted_spatial if not isinstance(planted_spatial, tuple) else planted_spatial[0])
     res.participants = ["P-1", "P_1"] + [f"a long participant name that exceeds the limit of the file {i}"
@@ -802,7 +805,7 @@ def test_exported_results_reload_unchanged(tmp_path, planted_spatial):
     for x, y in zip(res.raw, back.raw):
         np.testing.assert_array_equal(x, y)
     assert got["functional_networks"] == st["functional_networks"]
-    (tmp_path / "nif_pid_unsparsified.npz").unlink()
+    (tmp_path / "nit_pid_unsparsified.npz").unlink()
     back, _ = reload.load_pipeline(tmp_path)
     assert back.raw == []
     export_networks(back, tmp_path / "again")
@@ -851,9 +854,9 @@ def _same_models(a, b):
 def test_components_from_reloaded_networks_match_a_full_run(tmp_path, domain):
     """Networks computed with community detection and dimensionality reduction off, exported and
     reloaded, then given those two steps alone: the same components as one full run."""
-    from nif_toolbox import reload, settings as S
-    from nif_toolbox.export import export_pipeline
-    from nif_toolbox.pipelines.run import run_components
+    from nit_toolbox import reload, settings as S
+    from nit_toolbox.export import export_pipeline
+    from nit_toolbox.pipelines.run import run_components
 
     if domain == "spatial":
         fsets, names = _planted_raw_cohort(), ["P1", "P2", "P3"]
@@ -882,7 +885,7 @@ def test_components_from_reloaded_networks_match_a_full_run(tmp_path, domain):
     assert out.activation_features()[0].shape[1] > 0 and not back.models
 
     if domain == "spacetime":            # an export without the estimates before thresholding
-        (tmp_path / "nif_pid_unsparsified.npz").unlink()
+        (tmp_path / "nit_pid_unsparsified.npz").unlink()
         back, _ = reload.load_pipeline(tmp_path)
         lines = []
         approx = run_components(back, full_cfg, log=lines.append)    # community detection on the sparsified
@@ -900,7 +903,7 @@ def test_clinical_table_from_excel_matched_by_participant_code(tmp_path):
     """A variable in the middle of a sheet, rows in another order and with extra participants: matching by
     code puts every value on its participant; unknown, repeated and ambiguous codes are named."""
     import pandas as pd
-    from nif_toolbox.io.loaders import excel_sheets, match_ids, read_table
+    from nit_toolbox.io.loaders import excel_sheets, match_ids, read_table
 
     names = ["emg_P01-T2_L", "emg_P01-T2_R", "S7", "S17"]
     t = pd.DataFrame({"Sex": ["F", "M", "F", "M", "F"],
@@ -919,7 +922,7 @@ def test_clinical_table_from_excel_matched_by_participant_code(tmp_path):
         match_ids(["S7", "S8"], r["code"].tolist())
     with pytest.raises(ValueError, match="two different codes"):
         match_ids(["emg_P01_P02"], ["P01", "P02"])
-    from nif_toolbox.io.loaders import match_values     # one row per trial: fine when the rows agree
+    from nit_toolbox.io.loaders import match_values     # one row per trial: fine when the rows agree
     y, info = match_values(["S1", "S2"], ["S2", "S1", "S1", "S2", "S1"], [5.0, 1.0, 1.0, 5.0, np.nan])
     np.testing.assert_array_equal(y, [1.0, 5.0])
     assert info["repeated"] == 2 and info["differ"] == 0 and not info["shared"]
@@ -930,7 +933,7 @@ def test_clinical_table_from_excel_matched_by_participant_code(tmp_path):
                             "Recording": ["P01-T0_L"] * 2 + ["P01-T0_R"] * 3 + ["P02-T0_L"] * 2,
                             "GDI": [80.0, 90.0, 70.0, 71.0, 78.0, 60.0, np.nan]})
     recs = ["emg_P01-T0_L", "emg_P01-T0_R", "emg_P02-T0_L"]
-    from nif_toolbox.io.loaders import best_id_column
+    from nit_toolbox.io.loaders import best_id_column
     assert best_id_column(recs, strides) == "Recording"
     y, info = match_values(recs, strides["Recording"].tolist(), strides["GDI"])
     np.testing.assert_allclose(y, [85.0, 73.0, 60.0])
@@ -972,14 +975,14 @@ def test_unique_information_joined_along_space():
 
 def test_one_network_per_trial_and_feature_shaping(tmp_path):
     import pandas as pd
-    from nif_toolbox.synthetic import simulate_cohort
+    from nit_toolbox.synthetic import simulate_cohort
     """Per-trial spatial networks: each trial is estimated on its own samples; activation
     coefficients get a row per participant and trial and can be reshaped for clustering."""
     import dataclasses
-    from nif_toolbox import settings as S
-    from nif_toolbox.export import export_pipeline
-    from nif_toolbox.nicf.shape import available_axes, default_rows, shape_features
-    from nif_toolbox.reload import load_pipeline
+    from nit_toolbox import settings as S
+    from nit_toolbox.export import export_pipeline
+    from nit_toolbox.nicf.shape import available_axes, default_rows, shape_features
+    from nit_toolbox.reload import load_pipeline
     data, _, _, names = simulate_cohort(n_participants=4, n_muscles=3, n_trials=5, n_samples=300)
     cfgp = PreprocessConfig(fs=1000.0)
     fsets = [preprocess(list(e), list(t), names, ["Force"], cfgp) for e, t in data]
@@ -1000,9 +1003,9 @@ def test_one_network_per_trial_and_feature_shaping(tmp_path):
     with pytest.raises(ValueError):
         shape_features(res, [])
     export_pipeline(res, tmp_path, settings=S.build(functional_networks=S.pid_section(cfg)))
-    af = pd.read_csv(tmp_path / "nif_pid_activation_features.csv")
+    af = pd.read_csv(tmp_path / "nit_pid_activation_features.csv")
     assert list(af.columns[:2]) == ["recording", "trial"] and len(af) == 18
-    assert np.load(tmp_path / "nif_components.npz")["R_H"].shape == (4, 5, 1, 2)
+    assert np.load(tmp_path / "nit_components.npz")["R_H"].shape == (4, 5, 1, 2)
     back = load_pipeline(tmp_path)[0]
     assert back.trial_of == res.trial_of and back.config.per_trial
     with pytest.raises(ValueError):

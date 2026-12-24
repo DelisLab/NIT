@@ -62,9 +62,7 @@ def color(name):
 
 
 def saved_mode():
-    m = QSettings("NIT", "NIT").value("theme", None)
-    if m is None:                       # carry over the choice saved under the toolbox's old name
-        m = QSettings("NIF Toolbox", "NIF Toolbox").value("theme", "light")
+    m = QSettings("NIT", "NIT").value("theme", "light")
     return m if m in MODES else "light"
 
 

@@ -356,8 +356,8 @@ class ResultsPage(QWidget):
         for name, pw in [("components", self.p_adj), ("activations", self.p_act)]:
             pw.export(f"{out}/{self.model.currentText()}_{name}")
         versions = ", ".join(k for k, v in opts.items() if v)
-        self.window().log(f"Results exported to {out} (nif_pid.mat/.npz, W and H as tensors in nif_components.mat/.npz, CSV tables, metadata, functional networks "
-                          f"before dimensionality reduction ({versions}) in nif_networks.mat/.npz + "
-                          f"nif_networks_edges.csv, "
-                          f"nif_pid_settings.json, figures as PNG and SVG). File > Load settings on "
-                          f"nif_pid_settings.json brings these results back.")
+        self.window().log(f"Results exported to {out} (nit_pid.mat/.npz, W and H as tensors in nit_components.mat/.npz, CSV tables, metadata, functional networks "
+                          f"before dimensionality reduction ({versions}) in nit_networks.mat/.npz + "
+                          f"nit_networks_edges.csv, "
+                          f"nit_pid_settings.json, figures as PNG and SVG). File > Load settings on "
+                          f"nit_pid_settings.json brings these results back.")

@@ -36,5 +36,5 @@ def export(model_dir, out_dir):
 if __name__ == "__main__":
     src = sys.argv[1]
     out = sys.argv[2] if len(sys.argv) > 2 else str(
-        Path(__file__).resolve().parents[1] / "nif_toolbox" / "resources" / "neural_pid")
+        Path(__file__).resolve().parents[1] / "nit_toolbox" / "resources" / "neural_pid")
     export(src, out)

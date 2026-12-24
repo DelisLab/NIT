@@ -39,7 +39,7 @@ python app.py
 ```
 python -m venv .venv-build
 .venv-build\Scripts\pip install -r requirements.txt
-.venv-build\Scripts\python -m PyInstaller --noconfirm --clean nif_toolbox.spec
+.venv-build\Scripts\python -m PyInstaller --noconfirm --clean nit_toolbox.spec
 ```
 
 The result is `dist\NIT\NIT.exe`.
@@ -266,10 +266,10 @@ NIT resumes from whichever stage was exported, when that stage’s files sit tog
 | --- | --- | --- | --- |
 | Raw data | the participant files | (your data) | tick *Load the participant data now*, then run preprocessing |
 | Preprocessed signals | `nit_preprocessed.npz`, `nit_preprocessed.json`, `nit_preprocessed_settings.json` | Preprocessing > Export preprocessed data | run the Application step |
-| High-dimensional networks and components | `nif_pid.npz`, `nif_pid_metadata.json`, `nif_pid_settings.json` | Results > Export results | rerun community detection and/or dimensionality reduction (*Use the computed networks*), or go to Clustering |
+| High-dimensional networks and components | `nit_pid.npz`, `nit_pid_metadata.json`, `nit_pid_settings.json` | Results > Export results | rerun community detection and/or dimensionality reduction (*Use the computed networks*), or go to Clustering |
 | Clustering results | `nicf.npz`, `nicf_metadata.json`, `nicf_settings.json` | Clustering > Export clustering results | view them again, or rerun clustering |
 
-`nif_pid_unsparsified.npz`, also written by Results > Export results, adds the estimates before thresholding. Without it, reloaded results cannot show or export them, and space-by-time community detection cannot run on reloaded networks (set the ranks by hand and run dimensionality reduction only).
+`nit_pid_unsparsified.npz`, also written by Results > Export results, adds the estimates before thresholding. Without it, reloaded results cannot show or export them, and space-by-time community detection cannot run on reloaded networks (set the ranks by hand and run dimensionality reduction only).
 
 ## Output files
 
@@ -280,14 +280,14 @@ Nothing is saved automatically; each export asks for a folder.
 | `<input name>_processed.<ext>` | Preprocessing export | each participant’s features and task parameters, in the input’s format and layout; feature columns are named channel, then feature (2-D phase as \_cos and \_sin); discrete task parameters keep their original values |
 | `nit_preprocessed.json` | Preprocessing export | columns, trial lengths, settings, nodes, task names and the categories of discrete task parameters |
 | `nit_preprocessed.npz` | Preprocessing export | the features and task parameters for reloading (discrete ones as codes 0 … N−1) |
-| `nif_pid.mat` / `nif_pid.npz` | Results export | inputs, factors, component networks, VAF and rank per model; activation features; each participant’s joint MI and thresholded networks |
+| `nit_pid.mat` / `nit_pid.npz` | Results export | inputs, factors, component networks, VAF and rank per model; activation features; each participant’s joint MI and thresholded networks |
 | CSV tables | Results export | per model: components (W, or temporal Wi and spatial Wb) and activations (H: one row per participant, task parameter and network, one column per component); activation\_features (participants × features; with one network per trial, a row per recording and trial) |
-| `nif_components.mat` / `.npz` | Results export | W and H of every model as tensors. Spatial: `<Q>_W` \[channel × channel × module\], symmetric with within-channel interactions on the diagonal (UYZ adds a last axis UY/UZ); `<Q>_H` \[participant × task × band of channel i × band of channel j × combination × module\]. Space-by-time: `<Q>_Wb` \[channel × channel × spatial module\], `<Q>_Wi` \[time × time × temporal module\], `<Q>_H` \[participant × task × bands × combination × temporal module × spatial module\]. With one network per trial, `<Q>_H` has a trial axis after the participant axis. Band and combination axes appear only when there is more than one; cells not estimated, and trials a recording does not have, are NaN. Axis names and labels are in the files and in `nif_components_metadata.json` |
-| `nif_networks.mat` / `.npz` | Results export | the networks before dimensionality reduction, arrays `<Q>_<view>[_unsparsified][_normalised]` |
-| `nif_networks_edges.csv` | Results export | one row per non-zero edge, with its stage and scale |
-| `nif_networks_metadata.json` | Results export | axis order and labels of the network arrays |
-| `nif_pid_metadata.json` | Results export | participants, tasks, channels, networks, layers, edges, ranks, run log, toolbox version |
-| `nif_pid_unsparsified.npz` | Results export | the estimates before thresholding |
+| `nit_components.mat` / `.npz` | Results export | W and H of every model as tensors. Spatial: `<Q>_W` \[channel × channel × module\], symmetric with within-channel interactions on the diagonal (UYZ adds a last axis UY/UZ); `<Q>_H` \[participant × task × band of channel i × band of channel j × combination × module\]. Space-by-time: `<Q>_Wb` \[channel × channel × spatial module\], `<Q>_Wi` \[time × time × temporal module\], `<Q>_H` \[participant × task × bands × combination × temporal module × spatial module\]. With one network per trial, `<Q>_H` has a trial axis after the participant axis. Band and combination axes appear only when there is more than one; cells not estimated, and trials a recording does not have, are NaN. Axis names and labels are in the files and in `nit_components_metadata.json` |
+| `nit_networks.mat` / `.npz` | Results export | the networks before dimensionality reduction, arrays `<Q>_<view>[_unsparsified][_normalised]` |
+| `nit_networks_edges.csv` | Results export | one row per non-zero edge, with its stage and scale |
+| `nit_networks_metadata.json` | Results export | axis order and labels of the network arrays |
+| `nit_pid_metadata.json` | Results export | participants, tasks, channels, networks, layers, edges, ranks, run log, toolbox version |
+| `nit_pid_unsparsified.npz` | Results export | the estimates before thresholding |
 | figures (PNG 300 dpi, SVG) | Results export | components, networks and activations of the selected model |
 | `nicf.mat` / `nicf.npz` | Clustering export | selected features and their order, relevance, kernel layers and their feature pairs, cluster labels (first level and final), certainty, the cluster tree, the co-membership matrix |
 | CSV tables | Clustering export | clusters (clinical value, clusters and certainty per participant), features (relevance, selected, order), cluster comparisons (first level and final) |
@@ -299,15 +299,15 @@ Network array shapes: spatial `<Q>_networks` is \[participants × tasks × netwo
 
 ## Python API
 
-Everything the app does can be scripted from the `nif_toolbox` package, without the GUI. The example below runs the whole workflow.
+Everything the app does can be scripted from the `nit_toolbox` package, without the GUI. The example below runs the whole workflow.
 
 ```python
-from nif_toolbox.io.loaders import Participant, TrialSpec, classify_tasks, load_clinical
-from nif_toolbox.preprocessing.signals import PreprocessConfig, preprocess
-from nif_toolbox.pipelines.common import PIDConfig
-from nif_toolbox.pipelines.run import run_pipeline
-from nif_toolbox.nicf.run import NICFConfig, run_nicf
-from nif_toolbox.export import export_pipeline, export_nicf
+from nit_toolbox.io.loaders import Participant, TrialSpec, classify_tasks, load_clinical
+from nit_toolbox.preprocessing.signals import PreprocessConfig, preprocess
+from nit_toolbox.pipelines.common import PIDConfig
+from nit_toolbox.pipelines.run import run_pipeline
+from nit_toolbox.nicf.run import NICFConfig, run_nicf
+from nit_toolbox.export import export_pipeline, export_nicf
 
 names = ["P01", "P02", "P03"]
 parts = [Participant(n, f"signals_{n}.csv", f"task_{n}.csv",
@@ -335,12 +335,12 @@ Call `classify_tasks` on all participants together before preprocessing, as the 
 | `PIDConfig` | `domain` (spatial or spacetime), `per_trial` (False; spatial only), `pair_types` (amp-amp), `cross_band` (True), `within_channel` (False), `features`, `task_columns`, `models`, `community_detection` (True), `factorise` (True), `rank_override`, `seed` (42), `st_spatial_consensus` (link or louvain), `snm3f_reps`, `matlab_compat` (False) |
 | `NICFConfig` | `p_value` (0.95), `n_null` (100), `n_eff` (participants), `discrete` (False), `standardise` (False), `recursive` (True), `max_depth` (8), `min_size` (3), `seed` (42) |
 
-`run_pipeline` returns a `PipelineResult` with one `ModelResult` per quantity in `res.models` (rank, components, activations, VAF, consensus co-membership). `run_components` reruns community detection and factorisation on an existing result. `nif_toolbox.reload` reads any exported stage back.
+`run_pipeline` returns a `PipelineResult` with one `ModelResult` per quantity in `res.models` (rank, components, activations, VAF, consensus co-membership). `run_components` reruns community detection and factorisation on an existing result. `nit_toolbox.reload` reads any exported stage back.
 
 With `PIDConfig(per_trial=True)`, `res.participants` holds one entry per trial (`recording|trial1`, …), and `res.recordings` and `res.trial_of` map them back. To choose the row dimensions of the feature matrix, as **Rows** does on the Clustering page:
 
 ```python
-from nif_toolbox.nicf.shape import available_axes, shape_features
+from nit_toolbox.nicf.shape import available_axes, shape_features
 
 print(available_axes(res))     # e.g. ['participant', 'trial', 'task', 'module']
 F, feature_names, row_names, row_participants = shape_features(res, ["participant", "trial"])

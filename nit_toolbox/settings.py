@@ -1,6 +1,6 @@
 """Analysis settings as one JSON record.
 
-The same format is written next to every export (``nif_pid_settings.json``, ``nicf_settings.json``) and by
+The same format is written next to every export (``nit_pid_settings.json``, ``nicf_settings.json``) and by
 File > Save settings in the GUI, and can be read back with File > Load settings. Sections:
 
 * ``data``: participant files, sampling rate, trial structure and task columns
@@ -20,7 +20,6 @@ from pathlib import Path
 import numpy as np
 
 FORMAT = "nit_settings"
-OLD_FORMATS = ("nif_toolbox_settings",)    # written before the toolbox was renamed NIT
 FORMAT_VERSION = 1
 
 
@@ -106,7 +105,7 @@ def write(path, settings):
 
 def read(path):
     d = json.loads(Path(path).read_text(encoding="utf-8"))
-    if not isinstance(d, dict) or d.get("format") not in (FORMAT, *OLD_FORMATS):
+    if not isinstance(d, dict) or d.get("format") != FORMAT:
         raise ValueError(f"{Path(path).name} is not a Network-Information Toolbox (NIT) settings file")
     if int(d.get("format_version", 0)) > FORMAT_VERSION:
         raise ValueError(f"{Path(path).name} was written by a newer version of NIT; update the toolbox to read it")

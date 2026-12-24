@@ -10,17 +10,17 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 warnings.simplefilter("ignore")
 
-from nif_toolbox.info.gaussian_pid import gaussian_pid, mi_from_cov, pid_from_cov  # noqa: E402
-from nif_toolbox.info.neural_pid import get_estimator  # noqa: E402
-from nif_toolbox.info.pid import compute_pid, copnorm_columns  # noqa: E402
-from nif_toolbox.networks.link_communities import link_communities, link_consensus  # noqa: E402
-from nif_toolbox.networks.louvain import community_louvain  # noqa: E402
-from nif_toolbox.networks.thresholding import percolation_threshold  # noqa: E402
-from nif_toolbox.pipelines.common import PIDConfig  # noqa: E402
-from nif_toolbox.pipelines.factorisation import opnmf, snm3f  # noqa: E402
-from nif_toolbox.pipelines.run import run_pipeline  # noqa: E402
-from nif_toolbox.preprocessing.signals import Band, PreprocessConfig, amplitude_phase, preprocess  # noqa: E402
-from nif_toolbox.synthetic import simulate_cohort  # noqa: E402
+from nit_toolbox.info.gaussian_pid import gaussian_pid, mi_from_cov, pid_from_cov  # noqa: E402
+from nit_toolbox.info.neural_pid import get_estimator  # noqa: E402
+from nit_toolbox.info.pid import compute_pid, copnorm_columns  # noqa: E402
+from nit_toolbox.networks.link_communities import link_communities, link_consensus  # noqa: E402
+from nit_toolbox.networks.louvain import community_louvain  # noqa: E402
+from nit_toolbox.networks.thresholding import percolation_threshold  # noqa: E402
+from nit_toolbox.pipelines.common import PIDConfig  # noqa: E402
+from nit_toolbox.pipelines.factorisation import opnmf, snm3f  # noqa: E402
+from nit_toolbox.pipelines.run import run_pipeline  # noqa: E402
+from nit_toolbox.preprocessing.signals import Band, PreprocessConfig, amplitude_phase, preprocess  # noqa: E402
+from nit_toolbox.synthetic import simulate_cohort  # noqa: E402
 
 NEURAL_REF = os.environ.get("NEURAL_PID_REF")  # path to neural-PID repo, for the torch parity test
 
@@ -37,7 +37,7 @@ def _random_cov(rng, d, n=60):
 def test_neural_matches_reference():
     """Every source-size order against the repo's own estimators (atoms, atom nulls, p-values)."""
     import importlib.util
-    from nif_toolbox.info.neural_pid import pid_batch
+    from nit_toolbox.info.neural_pid import pid_batch
 
     def load(name):
         spec = importlib.util.spec_from_file_location("ref_" + name, Path(NEURAL_REF) / f"{name}.py")
@@ -62,7 +62,7 @@ def test_neural_matches_reference():
 
 def test_neural_multivariate_close_to_exact():
     """[1 2 1], [2 1 1] and [2 2 1] networks vs the toolbox's exact (Monte Carlo, np.ix_) Gaussian PID."""
-    from nif_toolbox.info.neural_pid import pid_batch
+    from nit_toolbox.info.neural_pid import pid_batch
     rng = np.random.default_rng(5)
     for d1, d2 in ((1, 2), (2, 1), (2, 2)):
         errs = []
@@ -80,7 +80,7 @@ def test_neural_multivariate_close_to_exact():
 
 
 def test_phase_split_option():
-    from nif_toolbox.pipelines.common import build_networks
+    from nit_toolbox.pipelines.common import build_networks
     rng = np.random.default_rng(0)
     trials = [rng.normal(size=(1500, 3)) for _ in range(4)]
     tasks = [rng.normal(size=(1500, 1)) for _ in range(4)]
@@ -187,8 +187,8 @@ def test_fast_link_consensus_matches_original(n, monkeypatch):
     """Stacked fast path == the original per-layer link consensus (co-membership, rank, Q)."""
     import contextlib
     import io
-    from nif_toolbox.networks.link_communities import comembership_sum
-    from nif_toolbox.networks.link_consensus_large import link_consensus as original
+    from nit_toolbox.networks.link_communities import comembership_sum
+    from nit_toolbox.networks.link_consensus_large import link_consensus as original
     rng = np.random.default_rng(1)
     X = rng.random((3000, n, n))
     X = (X + X.transpose(0, 2, 1)) / 2
@@ -204,7 +204,7 @@ def test_fast_link_consensus_matches_original(n, monkeypatch):
         r1, V1, Q1 = link_consensus([X[:1000], X[1000:]], min_nodes, rng=0, return_vs=True, n_jobs=1)
         assert (r1, Q1) == (r0, Q0) and np.array_equal(V1, V0)
     # worker processes give the same sum
-    import nif_toolbox.networks.link_communities as lcm
+    import nit_toolbox.networks.link_communities as lcm
     monkeypatch.setattr(lcm, "PARALLEL_MIN_LAYERS", 100)
     r2, V2, _ = link_consensus([X[i:i + 500] for i in range(0, 3000, 500)], 3, rng=0, return_vs=True,
                                n_layers=3000, n_jobs=2)
@@ -253,7 +253,7 @@ def test_pipeline_order_of_operations(cohort, monkeypatch):
     data = [(e, t) for e, t in data]
     data[0][0][0][:, 2] = 0.0  # constant chunk -> degenerate estimates must not leak NaN
     fsets = [preprocess(e, t, names, ["F"], PreprocessConfig(fs=1000)) for e, t in data]
-    import nif_toolbox.pipelines.run as runmod
+    import nit_toolbox.pipelines.run as runmod
     seen = {}
     real_lc, real_op = runmod.link_consensus, runmod.opnmf
 
@@ -291,7 +291,7 @@ def test_spacetime_and_bands(cohort, monkeypatch):
     cfg = PreprocessConfig(fs=1000, mode="bands", bands=[Band("Beta", 12, 30, True, True)],
                            time_normalise=60, bin_step=10)
     fsets = [preprocess(e, t, names, ["F"], cfg) for e, t in data[:3]]
-    import nif_toolbox.pipelines.run as runmod
+    import nit_toolbox.pipelines.run as runmod
     calls = []
 
     def spy(name):
@@ -319,8 +319,8 @@ def test_spacetime_and_bands(cohort, monkeypatch):
 
 
 def test_feature_combinations_and_within_channel():
-    from nif_toolbox.pipelines.common import build_networks
-    from nif_toolbox.preprocessing.signals import Node
+    from nit_toolbox.pipelines.common import build_networks
+    from nit_toolbox.preprocessing.signals import Node
     nodes = [Node(m, f"C{m}", b, k, 2 if k == "phase" else 1)
              for m in range(3) for b in ("Theta", "Beta") for k in ("amp", "phase")]
     # envelope-like single feature: undirected, no diagonal possible
@@ -350,7 +350,7 @@ def test_feature_combinations_and_within_channel():
 
 
 def test_louvain_consensus_two_cliques():
-    from nif_toolbox.networks.louvain import louvain_consensus
+    from nit_toolbox.networks.louvain import louvain_consensus
     A = np.zeros((8, 8))
     A[:4, :4] = 1
     A[4:, 4:] = 1
@@ -376,8 +376,8 @@ def test_within_channel_spatial_pipeline(cohort):
 
 
 def test_nicf_recovers_groups_and_requires_clinical(cohort):
-    from nif_toolbox.nicf.run import NICFConfig, run_nicf
-    from nif_toolbox.nicf.clustering import tree_layout
+    from nit_toolbox.nicf.run import NICFConfig, run_nicf
+    from nit_toolbox.nicf.clustering import tree_layout
     data, clin, groups, names = simulate_cohort(n_participants=12, n_muscles=6, n_trials=20, n_samples=400, seed=3)
     fsets = [preprocess(e, t, names, ["F"], PreprocessConfig(fs=1000)) for e, t in data]
     res = run_pipeline(fsets, [f"P{i}" for i in range(12)], PIDConfig(n_jobs=1))
@@ -395,7 +395,7 @@ def test_nicf_recovers_groups_and_requires_clinical(cohort):
 
 
 def test_discrete_target_must_be_binary():
-    from nif_toolbox.nicf.mrmr import mrmr_sfbs_pid
+    from nit_toolbox.nicf.mrmr import mrmr_sfbs_pid
     rng = np.random.default_rng(0)
     F = rng.normal(size=(40, 4))
     y = np.repeat([3, 7], 20)                      # any two labels are accepted
@@ -408,7 +408,7 @@ def test_discrete_target_must_be_binary():
 
 
 def test_mrmr_n_eff_weakens_significance():
-    from nif_toolbox.nicf.mrmr import mrmr_sfbs_pid
+    from nit_toolbox.nicf.mrmr import mrmr_sfbs_pid
     rng = np.random.default_rng(1)
     y = rng.normal(size=80)
     F = rng.normal(size=(80, 6)); F[:, :3] += 0.4 * y[:, None]
@@ -421,7 +421,7 @@ def test_mrmr_n_eff_weakens_significance():
 
 def test_mrmr_computes_only_scored_pairs():
     """Pair PIDs are computed lazily: only (candidate, selected) pairs, never all nf^2/2."""
-    from nif_toolbox.nicf.mrmr import mrmr_sfbs_pid
+    from nit_toolbox.nicf.mrmr import mrmr_sfbs_pid
     rng = np.random.default_rng(2)
     y = (rng.random(60) < 0.5).astype(float)
     F = rng.normal(size=(60, 30)); F[:, :3] += np.outer(y, [1.5, 1.0, 0.8])
@@ -434,8 +434,8 @@ def test_mrmr_computes_only_scored_pairs():
 
 
 def test_copnorm_auto_ties_rule():
-    from nif_toolbox.info.gcmi import copnorm
-    from nif_toolbox.info.pid import copnorm_auto
+    from nit_toolbox.info.gcmi import copnorm
+    from nit_toolbox.info.pid import copnorm_auto
     rng = np.random.default_rng(0)
     x = rng.normal(size=100)
     assert np.array_equal(copnorm_auto(x), copnorm(x[None]))              # no ties: unchanged
@@ -452,7 +452,7 @@ def test_copnorm_auto_ties_rule():
 def test_leiden_reports_weighted_modularity():
     # leidenalg's part.q ignores edge weights; the toolbox must report weighted Q
     import igraph as ig
-    from nif_toolbox.networks.leiden import leiden_partition
+    from nit_toolbox.networks.leiden import leiden_partition
     rng = np.random.default_rng(0)
     A = rng.random((20, 20)); A = (A + A.T) / 2
     A[:10, :10] += 0.5; A[10:, 10:] += 0.5
@@ -466,7 +466,7 @@ def test_leiden_reports_weighted_modularity():
 
 def test_bands_never_rectify():
     # bands: band-pass and Hilbert on the raw signal; rectification is only for the envelope mode
-    from nif_toolbox.preprocessing.signals import (Band, PreprocessConfig, amplitude_phase, bandpass,
+    from nit_toolbox.preprocessing.signals import (Band, PreprocessConfig, amplitude_phase, bandpass,
                                                    preprocess)
     rng = np.random.default_rng(0)
     x = rng.normal(size=(4000, 1))
@@ -481,7 +481,7 @@ def test_bands_never_rectify():
 def test_band_and_full_wave_amplitude_options():
     # each waveform (band-passed or full wave) is either rectified or Hilbert-transformed;
     # phase always comes from the Hilbert transform of the unrectified waveform
-    from nif_toolbox.preprocessing.signals import (Band, PreprocessConfig, amplitude_phase, bandpass,
+    from nit_toolbox.preprocessing.signals import (Band, PreprocessConfig, amplitude_phase, bandpass,
                                                    lowpass_envelope, preprocess)
     from scipy.signal import hilbert
     rng = np.random.default_rng(1)
@@ -509,7 +509,7 @@ def test_band_and_full_wave_amplitude_options():
 def test_band_filter_hp_lp():
     """band_filter='hp_lp': Butterworth high-pass at the low edge, then low-pass at the high edge."""
     from scipy.signal import butter, sosfiltfilt
-    from nif_toolbox.preprocessing.signals import Band, PreprocessConfig, amplitude_phase, preprocess
+    from nit_toolbox.preprocessing.signals import Band, PreprocessConfig, amplitude_phase, preprocess
     fs = 250.0
     t = np.arange(0, 20, 1 / fs)
     x = (np.sin(2 * np.pi * 20 * t) + np.sin(2 * np.pi * 2 * t) + np.sin(2 * np.pi * 70 * t))[:, None]
@@ -526,7 +526,7 @@ def test_band_filter_hp_lp():
 
 
 def _null_test_pairs(k=40, n=40):
-    from nif_toolbox.info.neural_pid import _estimator, get_estimator
+    from nit_toolbox.info.neural_pid import _estimator, get_estimator
     rng = np.random.default_rng(5)
     X = rng.normal(size=(k, n, 3))
     X[..., 1] += X[..., 0] * rng.uniform(-0.8, 0.8, (k, 1))
@@ -537,7 +537,7 @@ def _null_test_pairs(k=40, n=40):
 
 
 def test_stable_null_independent_of_batch_and_source_order():
-    from nif_toolbox.info.stable_null import stable_p_values
+    from nit_toolbox.info.stable_null import stable_p_values
     est, r, atoms, n = _null_test_pairs()
     p = stable_p_values(est, *r, atoms, n)
     est.rng = np.random.default_rng(123)                       # no dependence on any RNG state
@@ -548,8 +548,8 @@ def test_stable_null_independent_of_batch_and_source_order():
 
 
 def test_stable_null_matches_monte_carlo():
-    from nif_toolbox.info.neural_pid import get_estimator
-    from nif_toolbox.info.stable_null import stable_p_values
+    from nit_toolbox.info.neural_pid import get_estimator
+    from nit_toolbox.info.stable_null import stable_p_values
     est, r, atoms, n = _null_test_pairs()
     mc = get_estimator().predict_from_correlations(*r, n, n_null=4000, seed=1)["p_values"]
     p = stable_p_values(est, *r, atoms, n)
@@ -558,7 +558,7 @@ def test_stable_null_matches_monte_carlo():
 
 
 def test_mrmr_selection_independent_of_feature_order():
-    from nif_toolbox.nicf.mrmr import mrmr_sfbs_pid
+    from nit_toolbox.nicf.mrmr import mrmr_sfbs_pid
     rng = np.random.default_rng(1)
     y = (rng.random(52) < 0.5).astype(float)
     F = rng.normal(size=(52, 25)); F[:, :4] += np.outer(y, [1.5, 1.0, 0.8, 0.6])
@@ -569,11 +569,11 @@ def test_mrmr_selection_independent_of_feature_order():
     assert [int(perm[i]) for i in res.selected] == ref.selected
 
 def test_settings_round_trip(tmp_path):
-    from nif_toolbox import settings as S
-    from nif_toolbox.io.loaders import Participant
-    from nif_toolbox.nicf.run import NICFConfig
-    from nif_toolbox.pipelines.common import PIDConfig
-    from nif_toolbox.preprocessing.signals import Band, PreprocessConfig
+    from nit_toolbox import settings as S
+    from nit_toolbox.io.loaders import Participant
+    from nit_toolbox.nicf.run import NICFConfig
+    from nit_toolbox.pipelines.common import PIDConfig
+    from nit_toolbox.preprocessing.signals import Band, PreprocessConfig
 
     pre = PreprocessConfig(fs=2000.0, mode="bands", bands=[Band("Beta", 12, 30, True, True), Band("Full", 0, 0)],
                            time_normalise=100, bin_step=10, band_amplitude="rectified", band_filter="hp_lp")
@@ -601,7 +601,7 @@ def test_settings_round_trip(tmp_path):
 
 def test_stable_significance_matches_p_values():
     """The early-stopping test gives exactly the decisions of the full p-values, at several cut-offs."""
-    from nif_toolbox.info.stable_null import stable_p_values, stable_significance
+    from nit_toolbox.info.stable_null import stable_p_values, stable_significance
     est, r, atoms, n = _null_test_pairs()
     atoms = atoms.copy()
     atoms[3] = np.nan                                           # NaN atoms are never significant
@@ -618,7 +618,7 @@ def test_stable_significance_matches_p_values():
     for alpha in (0.02, 0.05, 0.2):
         assert np.array_equal(stable_significance(est, *r, atoms, n, alpha, n_points=100),
                               np.nan_to_num(p100, nan=1.0) < alpha), alpha
-    from nif_toolbox.nicf.run import NICFConfig, check_null_size
+    from nit_toolbox.nicf.run import NICFConfig, check_null_size
     assert NICFConfig().n_null == 100
     check_null_size(0.95, 100)
     with pytest.raises(ValueError, match="at least 200 permutations"):
@@ -627,8 +627,8 @@ def test_stable_significance_matches_p_values():
 
 def test_cmi_matches_gcmi_cmi_ggg():
     """Closed-form CMI from covariances equals Ince's gcmi.cmi_ggg (bias-corrected), for every source size."""
-    from nif_toolbox.info.gcmi import cmi_ggg
-    from nif_toolbox.info.pid import cmi_from_cov
+    from nit_toolbox.info.gcmi import cmi_ggg
+    from nit_toolbox.info.pid import cmi_from_cov
     rng = np.random.default_rng(0)
     for d1, d2 in ((1, 1), (1, 2), (2, 1), (2, 2)):
         for K in (30, 400):
@@ -647,8 +647,8 @@ def test_cmi_equals_gcmi_gccmi_ccc_and_ccd():
     gcmi functions called on the raw data: gccmi_ccc for a continuous task, gccmi_ccd for a
     discrete one with several categories; for 1- and 2-variable sources."""
     import warnings
-    from nif_toolbox.info import gcmi
-    from nif_toolbox.info.cmi import compute_cmi, discrete_codes
+    from nit_toolbox.info import gcmi
+    from nit_toolbox.info.cmi import compute_cmi, discrete_codes
     rng = np.random.default_rng(3)
     for K, n_cat in ((120, 2), (600, 3), (3000, 5)):
         X = rng.gamma(2.0, size=(K, 6))                       # skewed, raw (not copula-normalised)
@@ -670,7 +670,7 @@ def test_cmi_equals_gcmi_gccmi_ccc_and_ccd():
 
 
 def test_cmi_discrete_checks_and_failures():
-    from nif_toolbox.info.cmi import check_discrete_task, compute_cmi
+    from nit_toolbox.info.cmi import check_discrete_task, compute_cmi
     rng = np.random.default_rng(4)
     assert check_discrete_task(np.repeat([0.0, 1.0, 2.0], 50), "g", 2) == 3
     with pytest.raises(ValueError, match="single value"):             # 1 + 1e-12 is the same category
@@ -708,7 +708,7 @@ def test_compute_pid_measures_flags():
 
 def test_percolation_threshold_matches_bisection_reference():
     """The exact-connectivity percolation gives bit-identical thresholds to the component-count bisection."""
-    from nif_toolbox.networks.thresholding import (_modified_percolation_analysis_bisect,
+    from nit_toolbox.networks.thresholding import (_modified_percolation_analysis_bisect,
                                                    modified_percolation_analysis)
     rng = np.random.default_rng(1)
     for trial in range(1200):
@@ -735,7 +735,7 @@ def test_percolation_threshold_matches_bisection_reference():
 def test_trial_preview_with_time_normalised_task():
     """Task rows time-normalised (e.g. 101 points) while the signal trial has more samples."""
     from matplotlib.figure import Figure
-    from nif_toolbox.gui.plots import plot_trial_preview
+    from nit_toolbox.gui.plots import plot_trial_preview
     rng = np.random.default_rng(0)
     fig = Figure()
     plot_trial_preview(fig, rng.normal(size=(1449, 4)), ["a", "b", "c", "d"], rng.normal(size=(101, 15)),
@@ -751,9 +751,9 @@ def test_export_preprocessed_round_trip(tmp_path, case):
     """Exported files keep each input's format and layout, and load back to the preprocessed data."""
     import pandas as pd
     from scipy.io import savemat
-    from nif_toolbox.export import export_preprocessed
-    from nif_toolbox.io.loaders import Participant, TrialSpec
-    from nif_toolbox.preprocessing.signals import PreprocessConfig, preprocess
+    from nit_toolbox.export import export_preprocessed
+    from nit_toolbox.io.loaders import Participant, TrialSpec
+    from nit_toolbox.preprocessing.signals import PreprocessConfig, preprocess
     rng = np.random.default_rng(1)
     K, T, C = 4, 300, 3
     sig = [rng.normal(size=(T, C)) for _ in range(K)]
@@ -816,8 +816,8 @@ def test_task_parameters_with_up_to_10_values_are_discrete(tmp_path):
     recoded 0 .. N-1; more values: continuous. Preprocessing never interpolates the codes, and the
     exported task files hold the original values."""
     import pandas as pd
-    from nif_toolbox.io.loaders import Participant, TrialSpec, classify_tasks
-    from nif_toolbox.preprocessing.signals import PreprocessConfig, preprocess
+    from nit_toolbox.io.loaders import Participant, TrialSpec, classify_tasks
+    from nit_toolbox.preprocessing.signals import PreprocessConfig, preprocess
     rng = np.random.default_rng(3)
     parts = []
     for k, levels in enumerate(([7.0, 1.0, 3.0], [3.0, 7.0, 7.0])):

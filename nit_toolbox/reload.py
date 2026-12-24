@@ -1,4 +1,4 @@
-"""Read exported results back in (the reverse of :mod:`nif_toolbox.export`).
+"""Read exported results back in (the reverse of :mod:`nit_toolbox.export`).
 
 Three kinds of processed data can sit next to a settings file; each needs all of its files:
 
@@ -19,7 +19,7 @@ ITEMS = {
     "preprocessed": ("Preprocessed signals",
                      ("nit_preprocessed.npz", "nit_preprocessed.json", "nit_preprocessed_settings.json")),
     "pipeline": ("High-dimensional networks and components",
-                 ("nif_pid.npz", "nif_pid_metadata.json", "nif_pid_settings.json")),
+                 ("nit_pid.npz", "nit_pid_metadata.json", "nit_pid_settings.json")),
     "nicf": ("Clustering results", ("nicf.npz", "nicf_metadata.json", "nicf_settings.json")),
 }
 
@@ -57,7 +57,7 @@ def load_pipeline(folder, cancel=None):
     from .pipelines.run import ModelResult, PipelineResult
 
     folder = Path(folder)
-    meta, settings = _json(folder / "nif_pid_metadata.json"), settings_io.read(folder / "nif_pid_settings.json")
+    meta, settings = _json(folder / "nit_pid_metadata.json"), settings_io.read(folder / "nit_pid_settings.json")
     cfg = settings_io.pid_config(settings["functional_networks"])
     cfg.domain = meta["domain"]
     names, tasks, labels = meta["participants"], meta["task_names"], meta["node_labels"]
@@ -77,7 +77,7 @@ def load_pipeline(folder, cancel=None):
     spacetime = cfg.domain == "spacetime"
     want = (len(nets), len(tasks))
 
-    with np.load(folder / "nif_pid.npz", allow_pickle=False) as z:
+    with np.load(folder / "nit_pid.npz", allow_pickle=False) as z:
         have = set(z.files)
 
         def get(k):
@@ -86,7 +86,7 @@ def load_pipeline(folder, cancel=None):
         jk, tk = participant_keys("jmi_", names), participant_keys("thresholded_", names)
         lost = [n for n, a, b in zip(names, jk, tk) if a not in have or b not in have]
         if lost:
-            raise ValueError(f"nif_pid.npz does not hold the networks of: {', '.join(lost[:5])}"
+            raise ValueError(f"nit_pid.npz does not hold the networks of: {', '.join(lost[:5])}"
                              + (" …" if len(lost) > 5 else ""))
         for a, b in zip(jk, tk):
             if cancel and cancel():
@@ -94,7 +94,7 @@ def load_pipeline(folder, cancel=None):
             res.jmi.append(z[a])
             res.thr.append(z[b])
             if res.thr[-1].shape[:2] != want or res.thr[-1].shape[-2] != layout.E:
-                raise ValueError("nif_pid.npz and nif_pid_metadata.json do not describe the same analysis.")
+                raise ValueError("nit_pid.npz and nit_pid_metadata.json do not describe the same analysis.")
         if spacetime:
             ntp = res.thr[0].shape[2]                           # T (T + 1) / 2 time pairs
             res.n_time = int(round((np.sqrt(8 * ntp + 1) - 1) / 2))
@@ -112,7 +112,7 @@ def load_pipeline(folder, cancel=None):
                 consensus_matrix=get(f"{key}_consensus_comembership"),
                 consensus_Q_t=float(m.get("consensus_Q_temporal", np.nan)),
                 consensus_matrix_t=get(f"{key}_consensus_comembership_temporal"))
-    raw = folder / "nif_pid_unsparsified.npz"                   # not in exports of earlier versions
+    raw = folder / "nit_pid_unsparsified.npz"                   # not in exports of earlier versions
     if raw.is_file():
         with np.load(raw, allow_pickle=False) as z:
             vals = [z[f"p{i}"] for i in range(len(names))] if len(z.files) == len(names) else []

@@ -2,7 +2,7 @@
 
     python tools/make_icon.py
 
-Writes nif_toolbox/resources/icon/nit_{black,white}.{svg,png,ico}: black for the
+Writes nit_toolbox/resources/icon/nit_{black,white}.{svg,png,ico}: black for the
 day theme and the exe, white for the night theme.
 """
 import os
@@ -13,7 +13,7 @@ from PySide6.QtCore import QByteArray, QRectF, Qt
 from PySide6.QtGui import QGuiApplication, QImage, QPainter
 from PySide6.QtSvg import QSvgRenderer
 
-OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "nif_toolbox", "resources", "icon")
+OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "nit_toolbox", "resources", "icon")
 
 # The letters N, I and T drawn as small networks: nodes joined by edges (coordinates on a 256 grid).
 TOP, BOT = 70, 186

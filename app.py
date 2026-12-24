@@ -13,13 +13,13 @@ def selftest():
     import numpy as np
 
     warnings.simplefilter("ignore")
-    from nif_toolbox.info.neural_pid import pid_batch
-    from nif_toolbox.info.neural_pid import get_estimator
-    from nif_toolbox.nicf.run import NICFConfig, run_nicf
-    from nif_toolbox.pipelines.common import PIDConfig
-    from nif_toolbox.pipelines.run import run_pipeline
-    from nif_toolbox.preprocessing.signals import Band, PreprocessConfig, preprocess
-    from nif_toolbox.synthetic import simulate_cohort
+    from nit_toolbox.info.neural_pid import pid_batch
+    from nit_toolbox.info.neural_pid import get_estimator
+    from nit_toolbox.nicf.run import NICFConfig, run_nicf
+    from nit_toolbox.pipelines.common import PIDConfig
+    from nit_toolbox.pipelines.run import run_pipeline
+    from nit_toolbox.preprocessing.signals import Band, PreprocessConfig, preprocess
+    from nit_toolbox.synthetic import simulate_cohort
 
     est = get_estimator()
     a = est.predict_from_covariance(np.array([[1, .3, .4], [.3, 1, .2], [.4, .2, 1]]), 500)["atoms"]
@@ -36,11 +36,11 @@ def selftest():
     res = run_pipeline(fs, [f"P{i}" for i in range(8)], PIDConfig(n_jobs=1))
     F, fn = res.activation_features()
     print("spatial pipeline OK", {k: m.rank for k, m in res.models.items()}, F.shape)
-    from nif_toolbox.networks.link_communities import comembership_sum, link_consensus
+    from nit_toolbox.networks.link_communities import comembership_sum, link_consensus
     X = rng.random((6000, 4, 4))
     X = (X + X.transpose(0, 2, 1)) / 2
     X[rng.random(X.shape) < 0.4] = 0
-    import nif_toolbox.networks.link_communities as lcm
+    import nit_toolbox.networks.link_communities as lcm
     lcm.PARALLEL_MIN_LAYERS, old = 100, lcm.PARALLEL_MIN_LAYERS
     try:
         _, V, _ = link_consensus([X[i:i + 1000] for i in range(0, 6000, 1000)], 3, rng=0, return_vs=True,
@@ -59,15 +59,15 @@ def selftest():
     from PySide6.QtWidgets import QApplication
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     app = QApplication.instance() or QApplication(sys.argv)
-    from nif_toolbox.gui.main_window import MainWindow
-    from nif_toolbox.gui import theme
+    from nit_toolbox.gui.main_window import MainWindow
+    from nit_toolbox.gui import theme
     for mode in ("dark", "light"):
         theme.apply(app, mode)
         MainWindow().apply_theme()
     print("GUI construction OK (light and dark themes)")
     from PySide6.QtGui import QIcon
-    from nif_toolbox.gui.main_window import ICON
-    from nif_toolbox.gui.main_window import logo_path
+    from nit_toolbox.gui.main_window import ICON
+    from nit_toolbox.gui.main_window import logo_path
     for p in (ICON, logo_path("light"), logo_path("dark"), logo_path("dark", "ico")):
         assert os.path.exists(p) and not QIcon(p).isNull(), f"app icon missing: {p}"
     print("app icon OK")
@@ -152,12 +152,12 @@ def main():
             code = 1
         sys.stdout.flush()
         sys.exit(code)
-    from nif_toolbox import __version__, crashlog
+    from nit_toolbox import __version__, crashlog
     crashlog.install(__version__)            # nit_crash.log: errors, crashes and freezes
     import matplotlib
     matplotlib.use("QtAgg")
     from PySide6.QtWidgets import QApplication
-    from nif_toolbox.gui.main_window import MainWindow
+    from nit_toolbox.gui.main_window import MainWindow
 
     # from source: own taskbar entry, not Python's. NIT.exe has its own, with the logo built into the file
     if sys.platform == "win32" and not getattr(sys, "frozen", False):
@@ -170,9 +170,9 @@ def main():
     app.setApplicationName("NIT")
     crashlog.install_qt(app)
     from PySide6.QtGui import QIcon
-    from nif_toolbox.gui.main_window import ICON
+    from nit_toolbox.gui.main_window import ICON
     app.setWindowIcon(QIcon(ICON))
-    from nif_toolbox.gui import theme
+    from nit_toolbox.gui import theme
     theme.apply(app, theme.saved_mode())
     w = MainWindow()
     w.showMaximized() if w.small_screen else w.show()

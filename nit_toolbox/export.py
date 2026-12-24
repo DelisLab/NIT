@@ -41,7 +41,7 @@ def _dump(folder, stem, arrays: dict, tables: dict):
 
 def export_pipeline(res, folder, settings=None, network_options=None):
     """Arrays, tables and metadata of a functional network analysis; ``settings`` (from
-    :mod:`nif_toolbox.settings`) is written to nif_pid_settings.json."""
+    :mod:`nit_toolbox.settings`) is written to nit_pid_settings.json."""
     import pandas as pd
     from . import __version__
 
@@ -93,8 +93,8 @@ def export_pipeline(res, folder, settings=None, network_options=None):
                                      participant_keys("thresholded_", res.participants))):
         arrays[kj] = res.jmi[p]
         arrays[kt] = res.thr[p]
-    folder = _dump(folder, "nif_pid", arrays, tables)
-    unsp = Path(folder) / "nif_pid_unsparsified.npz"      # estimates before thresholding, to reload the results
+    folder = _dump(folder, "nit_pid", arrays, tables)
+    unsp = Path(folder) / "nit_pid_unsparsified.npz"      # estimates before thresholding, to reload the results
     if res.raw:
         np.savez_compressed(unsp, **{f"p{i}": (r["raw"] if isinstance(r, dict) else r) for i, r in enumerate(res.raw)})
     elif unsp.exists():
@@ -114,10 +114,10 @@ def export_pipeline(res, folder, settings=None, network_options=None):
             "H_layout": "layers x components (rows in the order of 'layers')",
             "per_trial": bool(res.trial_of),
             "recordings": res.recordings, "trial_of": [list(t) for t in res.trial_of] if res.trial_of else None}
-    (Path(folder) / "nif_pid_metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    (Path(folder) / "nit_pid_metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     if settings is not None:
         from .settings import write
-        write(Path(folder) / "nif_pid_settings.json", settings)
+        write(Path(folder) / "nit_pid_settings.json", settings)
     export_networks(res, folder, **(network_options or NETWORK_EXPORT_DEFAULTS))
     export_components(res, folder)
     return folder
@@ -221,7 +221,7 @@ def component_tensors(res, models=None, W=True):
 
 
 def export_components(res, folder):
-    """nif_components.npz / .mat (+ _metadata.json): W and H of every factorised model as tensors.
+    """nit_components.npz / .mat (+ _metadata.json): W and H of every factorised model as tensors.
 
     Spatial models: <Q>_W [channel x channel x module] (symmetric, diagonal = within-channel;
     UYZ adds a last axis UY/UZ) and <Q>_H [participant x task x (band i x band j) x (combination) x
@@ -246,8 +246,8 @@ def export_components(res, folder):
         for i, (_, lab) in enumerate(axes[name], start=1):
             npz[f"{k}_labels_{i}"] = np.array([str(x) for x in lab])
             mat[f"{k}_labels_{i}"] = np.array([str(x) for x in lab], dtype=object)
-    np.savez_compressed(folder / "nif_components.npz", **npz)
-    savemat(folder / "nif_components.mat", mat, do_compression=True, long_field_names=True)
+    np.savez_compressed(folder / "nit_components.npz", **npz)
+    savemat(folder / "nit_components.mat", mat, do_compression=True, long_field_names=True)
     meta = {"domain": res.config.domain,
             "arrays": {name: {"shape": list(arrays[name].shape),
                               "axes": [{"name": ax, "labels": [str(x) for x in lab]} for ax, lab in axes[name]]}
@@ -257,7 +257,7 @@ def export_components(res, folder):
                       "H: activation coefficients of every participant, task parameter and network; "
                       "NaN where a band/combination cell was not estimated.",
                       "In the .mat file the axis names and labels are cell arrays; MATLAB indices are 1-based."]}
-    (folder / "nif_components_metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    (folder / "nit_components_metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     return folder
 
 
@@ -279,13 +279,13 @@ def export_networks(res, folder, sparsified=True, unsparsified=False, unnormalis
       normalised   : PID atoms divided by the joint MI of the same edge (the factorisation input for the
                      sparsified stage). CMI has no normalised version: it is factorised in bits.
 
-    nif_networks.npz / .mat, array names <Q>_<view>[_unsparsified][_normalised]:
+    nit_networks.npz / .mat, array names <Q>_<view>[_unsparsified][_normalised]:
         spatial    : <Q>_networks [participants, tasks, networks, channels, channels]
         space-time : <Q>_spatial_networks  [participants, tasks, networks, time pairs, channels, channels]
                      <Q>_temporal_networks [participants, tasks, networks, edges, T, T]
         A[i, j] = value of the edge channel i -> channel j (row -> column).
-    nif_networks_edges.csv: one row per non-zero edge, with stage, [t1, t2,] bits and/or normalised.
-    nif_networks_metadata.json: what was exported, axis order and labels.
+    nit_networks_edges.csv: one row per non-zero edge, with stage, [t1, t2,] bits and/or normalised.
+    nit_networks_metadata.json: what was exported, axis order and labels.
     """
     import pandas as pd
     from .pipelines.common import CMI_INDEX, QUANTITY_KEYS, needs_cmi, needs_pid
@@ -385,7 +385,7 @@ def export_networks(res, folder, sparsified=True, unsparsified=False, unnormalis
                     arrays[name(f"{q}_temporal_networks", stage, True)] = Tmn
     if spacetime:
         arrays["time_pairs"] = tp + 1
-    _dump(folder, "nif_networks", arrays, {})
+    _dump(folder, "nit_networks", arrays, {})
     cols = ["stage", "participant", "task", "network", "quantity", "edge", "from", "to", "t1", "t2",
             "bits", "normalised"]
     df = pd.DataFrame(rows, columns=cols)
@@ -395,7 +395,7 @@ def export_networks(res, folder, sparsified=True, unsparsified=False, unnormalis
         df = df.drop(columns=["bits"])
     if not normalised:
         df = df.drop(columns=["normalised"])
-    df.to_csv(folder / "nif_networks_edges.csv", index=False)
+    df.to_csv(folder / "nit_networks_edges.csv", index=False)
     meta = {
         "stages": {"sparsified": "after percolation thresholding" + (" and the space-time heuristic" if spacetime
                                                                       else "") + ", before dimensionality reduction",
@@ -419,7 +419,7 @@ def export_networks(res, folder, sparsified=True, unsparsified=False, unnormalis
                       "'from' channel at t1 with its 'to' channel at t2. Temporal matrices are symmetric "
                       "([t1, t2] = [t2, t1] = that value), diagonal = same time" if spacetime else None,
     }
-    (folder / "nif_networks_metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    (folder / "nit_networks_metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     return folder
 
 

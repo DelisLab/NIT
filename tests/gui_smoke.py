@@ -14,8 +14,8 @@ app = QApplication.instance() or QApplication(sys.argv)
 QMessageBox.warning = staticmethod(lambda *a, **k: print("WARNING DIALOG:", a[2] if len(a) > 2 else a))
 QMessageBox.information = staticmethod(lambda *a, **k: print("INFO DIALOG:", a[2] if len(a) > 2 else a))
 QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.Yes)
-from nif_toolbox.gui.main_window import MainWindow
-from nif_toolbox.gui.help_text import TIPS
+from nit_toolbox.gui.main_window import MainWindow
+from nit_toolbox.gui.help_text import TIPS
 w = MainWindow(); w.resize(1500, 1000); w.show()
 # every option and section has a hover description
 from PySide6.QtWidgets import (QAbstractButton, QAbstractSpinBox, QCheckBox, QComboBox, QGroupBox, QLineEdit,
@@ -62,7 +62,7 @@ snap("01_data", w.data_page.plot)
 # sidebar progress panel: names the step, fills, and reports the end state
 assert w.run_title.text().startswith("✓ Finished: 1. Data"), w.run_title.text()
 assert w.run_bar.value() == 1000 and "took" in w.run_pct.text()
-from nif_toolbox.gui.workers import start_worker
+from nit_toolbox.gui.workers import start_worker
 _seen = []
 def _slow(progress=None, log=None, cancel=None):
     for i in range(3):
@@ -191,7 +191,7 @@ npg.p_cm.scheme.setCurrentText("Theme blue"); npg.p_cm.scheme_rev.setChecked(Fal
 print("MATRIX COLOUR SCHEME OK")
 print("NICF selected", [r.feature_names[i] for i in r.mrmr.selected], "labels", r.labels_final)
 snap("04_relevance", npg.p_rel); snap("04_comembership", npg.p_cm); snap("04_dendrogram", npg.p_den); snap("04_mwu", npg.p_stat)
-from nif_toolbox.export import export_pipeline, export_nicf
+from nit_toolbox.export import export_pipeline, export_nicf
 export_pipeline(res, os.path.join(OUT, "export")); export_nicf(r, os.path.join(OUT, "export"))
 print("EXPORT", sorted(os.listdir(os.path.join(OUT, "export")))[:12])
 # space-time on envelope
@@ -207,7 +207,7 @@ assert "CMI" in res.models and res.models["CMI"].Acal is not None
 assert _shown() == ["Spatial modules", "Temporal modules", "Activation coefficients",
                     "High-dimensional networks"], _shown()
 # every figure can be enlarged into its own window and shrunk back
-from nif_toolbox.gui.widgets import PlotWidget as _PW
+from nit_toolbox.gui.widgets import PlotWidget as _PW
 assert all(pw.enlarge_btn.text() == "Enlarge" for pw in _PW.instances if not pw._enlarged)
 _dlg = rp.p_temp.toggle_enlarge(); QCoreApplication.processEvents()
 _big = _dlg.findChild(_PW)
@@ -216,7 +216,7 @@ assert rp.p_temp.toggle_enlarge() is None and rp.p_temp._big is _dlg      # a se
 _big.toggle_enlarge(); QCoreApplication.processEvents(); QCoreApplication.sendPostedEvents(None, 0)
 assert rp.p_temp._big is None
 # a tall plot (e.g. activations of 176 participants) scrolls inside its tab; the window does not grow
-from nif_toolbox.gui.plots import plot_message
+from nit_toolbox.gui.plots import plot_message
 for _pw in (rp.p_adj, rp.p_temp, rp.p_act, rp.p_layer):
     _pw.draw(plot_message, "tall", min_height=4700)
 QCoreApplication.processEvents()
@@ -230,7 +230,7 @@ assert _shown() == ["High-dimensional networks"] and rp.model.isHidden(), _shown
 w.state.pipeline = res; rp.on_pipeline(); QCoreApplication.processEvents()
 # High-dimensional networks: pick one time pair / one channel pair, or the mean
 import numpy as np
-from nif_toolbox.pipelines.spacetime_pid import temporal_square, time_pairs
+from nit_toolbox.pipelines.spacetime_pid import temporal_square, time_pairs
 assert not rp.l_pick.isHidden()
 rp.l_part.setCurrentIndex(0); rp.l_task.setCurrentIndex(0); rp.l_net.setCurrentIndex(0); rp.l_atom.setCurrentIndex(0)
 rp.l_kind.setCurrentIndex(0); QCoreApplication.processEvents()
@@ -258,7 +258,7 @@ import json
 w.set_theme("dark")
 ex = os.path.join(OUT, "gui_export"); os.makedirs(ex, exist_ok=True)
 QFileDialog.getExistingDirectory = staticmethod(lambda *a, **k: ex)
-from nif_toolbox.gui.pages.results_page import NetworkExportDialog
+from nit_toolbox.gui.pages.results_page import NetworkExportDialog
 _d = NetworkExportDialog({"sparsified": True, "unsparsified": False, "unnormalised": True, "normalised": True})
 _d.cb["sparsified"].setChecked(False)
 assert not _d.buttons.button(_d.buttons.StandardButton.Ok).isEnabled()     # needs a stage
@@ -269,7 +269,7 @@ rp._network_export_options = lambda: {"sparsified": True, "unsparsified": True, 
 rp.export(); npg.export()
 
 files = sorted(os.listdir(ex))
-for f in ("nif_pid_settings.json", "nicf_settings.json", "nicf_metadata.json", "nicf_dendrogram.svg",
+for f in ("nit_pid_settings.json", "nicf_settings.json", "nicf_metadata.json", "nicf_dendrogram.svg",
           "nicf_dendrogram.png", "R_components.svg", "R_components.png"):
     assert f in files, (f, files)
 px = imread(os.path.join(ex, "nicf_dendrogram.png"))
@@ -279,8 +279,8 @@ assert st["functional_networks"]["domain"] == "spacetime" and st["preprocessing"
 assert st["data"]["participants"] and st["nicf"]["recursive"] is True and st["nicf"]["n_null"] == 100
 assert "CMI" in st["functional_networks"]["models"]
 import numpy as np
-assert "CMI_Wb_spatial" in np.load(os.path.join(ex, "nif_pid.npz")).files
-_z = np.load(os.path.join(ex, "nif_networks.npz")).files
+assert "CMI_Wb_spatial" in np.load(os.path.join(ex, "nit_pid.npz")).files
+_z = np.load(os.path.join(ex, "nit_networks.npz")).files
 for _k in ("R_spatial_networks", "R_spatial_networks_normalised", "R_spatial_networks_unsparsified",
            "R_temporal_networks_unsparsified_normalised", "CMI_spatial_networks_unsparsified"):
     assert _k in _z, (_k, _z)
@@ -293,7 +293,7 @@ before = w.current_settings()
 w.save_settings()
 pp.mode_bands.setChecked(True); pp.lp.setValue(7); pid.spatial.setChecked(True); pid.rank_s["R"].setValue(5)
 npg.depth.setValue(3); w.data_page.fs.setValue(250)
-from nif_toolbox.gui.main_window import LoadDialog, MainWindow
+from nit_toolbox.gui.main_window import LoadDialog, MainWindow
 _dialogs = []
 def _accept(self):                    # accept the dialog as it opens
     _dialogs.append(self)

@@ -634,7 +634,7 @@ class MainWindow(QMainWindow):
             self.log(f"Results: {len(res.participants)} participant(s), {len(res.task_names)} task parameter(s), "
                      f"{len(res.networks)} network(s); components: {', '.join(res.models) or 'none in this export'}.")
             if d.get("functional_networks") not in (None, self.state.pipeline_settings["functional_networks"]):
-                self.log("Note: these results were made with the Application settings in nif_pid_settings.json, "
+                self.log("Note: these results were made with the Application settings in nit_pid_settings.json, "
                          "which differ from the settings file you loaded.")
             self._show_pipeline()
             self.pid_page.refresh_reuse(True)       # continue from these networks, without the data

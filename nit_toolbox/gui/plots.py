@@ -50,7 +50,7 @@ def set_theme(name):
     from .theme import PLOT
     g = globals()
     g.update({k: (list(v) if isinstance(v, list) else v) for k, v in PLOT[name].items()})
-    g["SEQ"] = LinearSegmentedColormap.from_list("nif_seq_" + name, g["SEQ_STEPS"])
+    g["SEQ"] = LinearSegmentedColormap.from_list("nit_seq_" + name, g["SEQ_STEPS"])
     g["HIGHLIGHT"] = g["CATEGORICAL"][1]   # selected features
     g["THEME"] = name
     import matplotlib as mpl

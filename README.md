@@ -62,3 +62,7 @@ The full user guide is in [docs/NIT_documentation.md](docs/NIT_documentation.md)
 ## Citation
 
 If you use NIT, please cite the toolbox paper (manuscript in preparation) and the framework papers listed in the [References](docs/NIT_documentation.md#references) section of the documentation.
+
+## Licence
+
+NIT is free software, released under the [GNU General Public License v3.0](LICENSE). It includes the Gaussian-copula estimators of [gcmi](https://github.com/robince/gcmi) (Ince et al., 2017), also under the GPL v3.0.
