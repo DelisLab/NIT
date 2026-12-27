@@ -1021,3 +1021,21 @@ def test_clustering_too_large_for_memory_is_refused(monkeypatch):
     monkeypatch.setattr(kernels, "free_memory", lambda: 1000)
     with pytest.raises(ValueError, match="memory"):
         kernels.kernel_layers(F, [0, 2])
+
+
+def test_activations_of_undefined_couplings_are_exactly_zero():
+    """A module of within-channel couplings only is not defined in a network of one signal: its
+    activation there is exactly 0 (not rounding noise), so feature selection leaves it out."""
+    from nit_toolbox.pipelines.factorisation import opnmf
+    from nit_toolbox.pipelines.run import ModelResult
+    rng = np.random.default_rng(0)
+    X = np.zeros((10, 400))
+    X[:6] = np.outer(rng.uniform(0.5, 1, 6), rng.uniform(0.2, 1, 400))      # between channels: every network
+    X[6:, 200:] = np.outer(rng.uniform(0.5, 1, 4), rng.uniform(0.2, 1, 200))   # within: amplitude-phase only
+    W, H, _ = opnmf(X, 2, rng=0)
+    m = ModelResult("CMI", 2, "manual", X, W=W, H=H)
+    within = int(np.argmax(W[6:].sum(0)))
+    assert (m.H[within, :200] == 0).all() and (m.H[within, 200:] > 0.01).all()
+    assert (m.H[1 - within] > 0.01).all()
+    big = H > 1e-6
+    assert np.array_equal(m.H[big], H[big])

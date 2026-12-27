@@ -87,6 +87,23 @@ def _check_discrete(fs, disc, domain, n_vars, participant):
         raise ValueError(f"{participant}: {e}" if domain == "spatial" else str(e)) from None
 
 
+NEGLIGIBLE = 1e-9            # activations below this fraction of the model's largest are rounding noise
+
+
+def zero_negligible(A):
+    """Set the rounding noise that non-negative factorisation leaves in place of zeros to exactly 0.
+
+    A module made only of within-channel couplings has no activation in a network of one signal
+    (e.g. Beta-Phase): there the within-channel couplings are not defined. Multiplicative updates
+    leave values around 1e-17 instead, which rank-based feature selection would take for real."""
+    if A is None or not np.size(A):
+        return A
+    A = np.array(A, dtype=float)
+    top = np.nanmax(A) if np.isfinite(A).any() else 0.0
+    A[A < NEGLIGIBLE * top] = 0.0
+    return A
+
+
 @dataclass
 class ModelResult:
     key: str                       # 'R' | 'S' | 'UYZ' | 'CMI'
@@ -103,6 +120,9 @@ class ModelResult:
     consensus_matrix: np.ndarray | None = None      # spatial: node co-membership
     consensus_Q_t: float = np.nan                    # space-time: temporal multiplex
     consensus_matrix_t: np.ndarray | None = None
+
+    def __post_init__(self):
+        self.H, self.Acal = zero_negligible(self.H), zero_negligible(self.Acal)
 
     @property
     def factorised(self):
